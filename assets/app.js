@@ -380,6 +380,7 @@
       end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
     } else if (ui.screen === 'debts') {
       title = 'فلوس عليا';
+      end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
     } else if (ui.screen === 'settings') {
       title = 'الإعدادات';
       start = '<button type="button" class="icon-btn" data-act="home" aria-label="رجوع">' + ICONS.back + '</button>';

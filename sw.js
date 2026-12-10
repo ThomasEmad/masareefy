@@ -1,11 +1,11 @@
 /* مصاريفي — offline app shell */
-var CACHE = 'masareefy-v16';
+var CACHE = 'masareefy-v17';
 var ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'assets/style.css?v=15',
-  'assets/app.js?v=15',
+  'assets/style.css?v=16',
+  'assets/app.js?v=16',
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/apple-touch-icon.png'

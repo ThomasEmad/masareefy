@@ -667,6 +667,7 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   background: var(--surface);
   border: 1px solid var(--line);
   border-bottom: 0;
+  border-inline: 0;
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   box-shadow: 0 -24px 60px rgba(0, 0, 0, .5);
   animation: sheetIn 200ms var(--ease);
