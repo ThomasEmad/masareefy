@@ -22,7 +22,7 @@
     chart: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 19.2h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="12" width="3.2" height="5.2" rx="1.1" fill="currentColor"/><rect x="10.4" y="7.6" width="3.2" height="9.6" rx="1.1" fill="currentColor"/><rect x="15.6" y="10.2" width="3.2" height="7" rx="1.1" fill="currentColor"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    gear: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5v2M12 18.5v2M4.6 7.8l1.7 1M17.7 15.2l1.7 1M4.6 16.2l1.7-1M17.7 8.8l1.7-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 7.5h6M15 7.5h4M5 16.5h4M13 16.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="13" cy="7.5" r="2.1" stroke="currentColor" stroke-width="1.7"/><circle cx="11" cy="16.5" r="2.1" stroke="currentColor" stroke-width="1.7"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     note: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 4.5h9L19 8.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-13A1.5 1.5 0 0 1 6.5 4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -67,7 +67,7 @@
       expenses: [],
       categories: [],
       debts: [],
-      settings: { budget: 0, catBudgets: {} },
+      settings: { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0 },
       createdAt: new Date().toISOString()
     };
     var raw = null;
@@ -127,6 +127,13 @@
                 if (v > 0) data.settings.catBudgets[k] = v;
               });
             }
+            if (Array.isArray(p.settings.fixed)) {
+              data.settings.fixed = p.settings.fixed.filter(function (x) { return typeof x === 'string'; });
+            }
+            if (Array.isArray(p.settings.wants)) {
+              data.settings.wants = p.settings.wants.filter(function (x) { return typeof x === 'string'; });
+            }
+            data.settings.repayMonthly = Number(p.settings.repayMonthly) || 0;
           }
           if (p.createdAt) data.createdAt = p.createdAt;
         }
@@ -509,11 +516,11 @@
             return '<button type="button" class="key" data-act="key" data-key="del" aria-label="مسح">' +
               '<svg viewBox="0 0 24 24" fill="none"><path d="M9 5h9.5A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-5.5-7L9 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11 9.5 5 5M16 9.5l-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
           }
-          if (k === '.') return '<button type="button" class="key" data-act="key" data-key="." aria-label="فاصلة">٫</button>';
+          if (k === '.') return '<button type="button" class="key" data-act="key" data-key="." aria-label="فاصلة عشرية">.</button>';
           return '<button type="button" class="key" data-act="key" data-key="' + k + '">' + k + '</button>';
         }).join('') +
       '</div>' +
-      '<button type="button" class="btn btn-primary btn-block" data-act="save-expense"' +
+      '<button type="button" class="btn btn-primary btn-block save-btn" data-act="save-expense"' +
         (parseAmount(ui.addAmount) > 0 ? '' : ' disabled') + '>سجّل المصروف</button>' +
       '</section>';
   }
@@ -604,7 +611,7 @@
         var used = (c.total / cb) * 100;
         cls = c.total > cb ? 'over' : (used > 85 ? 'warn' : '');
         line = '<div class="budget-line"><span>' + pct(used) + ' من ميزانية ' + num(fmtMoney(cb)) + '</span>' +
-          '<span>' + (c.total > cb ? 'فاتت بـ' + num(fmtMoney(c.total - cb)) : 'باقي ' + num(fmtMoney(cb - c.total))) + '</span></div>';
+          '<span>' + (c.total > cb ? 'فاتت بـ' + num(fmtMoney(c.total - cb)) + ' ج.م' : 'باقي ' + num(fmtMoney(cb - c.total)) + ' ج.م') + '</span></div>';
       }
       return '<div class="bar-row">' +
         '<div class="bar-top"><span>' + escapeHtml(c.name) + '</span>' +
@@ -620,14 +627,19 @@
         '<p class="hint" style="margin-top:6px">لو كملت بنفس المعدل اليومي (' + num(fmtMoney(b.spent / Math.max(1, b.today))) + ' ج.م). ده توقع مش وعد.</p></div>'
       : '';
 
+    var needsPct = total > 0 ? (needs / total) * 100 : 0;
+    var wantsPct = total > 0 ? (wants / total) * 100 : 0;
     var split = total > 0
-      ? '<div class="card"><div class="section-head" style="padding:0"><span class="h-section">احتياجات مقابل رغبات</span></div>' +
-        '<div class="bar-track" style="height:8px;margin-top:10px"><div class="bar-fill" style="width:' +
-          ((needs / total) * 100).toFixed(1) + '%"></div></div>' +
-        '<div class="bar-top" style="margin-top:8px"><span class="text-2">احتياجات · ' + num(fmtMoney(needs)) + ' ج.م</span>' +
-        '<span class="pc">' + pct((needs / total) * 100) + '</span></div>' +
-        '<div class="bar-top" style="margin-top:2px"><span class="text-2">رغبات · ' + num(fmtMoney(wants)) + ' ج.م</span>' +
-        '<span class="pc">' + pct((wants / total) * 100) + '</span></div></div>'
+      ? '<div class="card"><div class="section-head" style="padding:0"><span class="h-section">احتياجات مقابل رغبات</span>' +
+          '<span class="eyebrow">' + (wantsPct > 40 ? 'الرغبات واخدة نصيب كبير' : 'التوازن تمام') + '</span></div>' +
+        '<div class="split-bar">' +
+          (needsPct > 0 ? '<div class="seg needs" style="width:' + needsPct.toFixed(1) + '%"></div>' : '') +
+          (wantsPct > 0 ? '<div class="seg wants" style="width:' + wantsPct.toFixed(1) + '%"></div>' : '') +
+        '</div>' +
+        '<div class="split-legend"><span><i class="dot needs"></i>احتياجات</span>' +
+          '<span class="v">' + num(fmtMoney(needs)) + ' ج.م · ' + pct(needsPct) + '</span></div>' +
+        '<div class="split-legend" style="margin-top:6px"><span><i class="dot wants"></i>رغبات</span>' +
+          '<span class="v">' + num(fmtMoney(wants)) + ' ج.م · ' + pct(wantsPct) + '</span></div></div>'
       : '';
 
     var body = total === 0
@@ -1370,7 +1382,7 @@
           $('wipeOk').addEventListener('click', function () {
             state.expenses = [];
             state.debts = [];
-            state.settings = { budget: 0, catBudgets: {} };
+            state.settings = { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0 };
             state.categories = DEFAULT_CATEGORIES.map(function (c) { return { name: c.name, icon: c.icon, custom: false }; });
             saveState();
             closeSheet();
