@@ -1,11 +1,11 @@
 /* مصاريفي — offline app shell */
-var CACHE = 'masareefy-v15';
+var CACHE = 'masareefy-v16';
 var ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'assets/style.css?v=14',
-  'assets/app.js?v=14',
+  'assets/style.css?v=15',
+  'assets/app.js?v=15',
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/apple-touch-icon.png'
@@ -39,7 +39,7 @@ self.addEventListener('fetch', function (e) {
   // navigations: network first, fall back to the cached shell (works offline)
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(function (res) {
+      fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put('index.html', copy); });
         return res;
