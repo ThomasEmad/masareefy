@@ -641,6 +641,74 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .fab { inset-inline-start: calc(50% - 300px); }
 }
 
+
+/* ---------------- sidenav (desktop only) ---------------- */
+.sidenav { display: none; }
+.side-brand { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2) var(--sp-4); }
+.side-logo { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
+.side-logo svg { width: 20px; height: 20px; }
+.side-name { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; }
+.side-item {
+  display: flex; align-items: center; gap: 10px;
+  height: 42px; padding: 0 12px; border-radius: 12px;
+  color: var(--text-2); font-size: 14px; text-align: start;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.side-item svg { width: 20px; height: 20px; flex: none; }
+.side-item:hover { background: var(--surface-2); color: var(--text); }
+.side-item[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.side-item[aria-current="page"] svg { color: var(--accent); }
+.side-add { margin-top: var(--sp-4); width: 100%; gap: 8px; }
+.side-foot { margin-top: auto; padding-top: var(--sp-4); border-top: 1px solid var(--line-soft); }
+
+@media (min-width: 900px) {
+  .app {
+    max-width: 1240px;
+    padding: 0 var(--sp-8);
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "side head" "side main";
+    column-gap: var(--sp-8);
+    align-items: start;
+  }
+  .sidenav {
+    grid-area: side;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+    padding: var(--sp-6) var(--sp-4) var(--sp-6) 0;
+    border-inline-end: 1px solid var(--line-soft);
+  }
+  .appbar {
+    grid-area: head;
+    position: static;
+    height: 76px;
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+    border-bottom: 1px solid var(--line-soft);
+    grid-template-columns: 44px 1fr 44px;
+  }
+  .appbar-title { font-size: 19px; }
+  .screens { grid-area: main; padding: var(--sp-6) 0 96px; }
+  .tabbar, .fab { display: none !important; }
+  .fab-spacer { display: none; }
+  .screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .screen > .hero,
+  .screen > .month-nav,
+  .screen > .section,
+  .screen > .card.flush,
+  .screen > .split-card { grid-column: 1 / -1; }
+  .hero-amount { font-size: 40px; }
+  .screen > .empty { grid-column: 1 / -1; }
+}
+
 /* ---------------- sheet ---------------- */
 .scrim {
   position: fixed;

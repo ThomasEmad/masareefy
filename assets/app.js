@@ -358,9 +358,13 @@
     host.innerHTML = html;
     var onTab = TABS.indexOf(ui.screen) >= 0;
     $('tabbar').style.display = onTab ? 'flex' : 'none';
-    $('fab').style.display = onTab ? 'grid' : 'none';
+    $('fab').style.display = ui.screen === 'home' ? 'grid' : 'none';
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.setAttribute('aria-selected', b.getAttribute('data-tab') === ui.screen ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.side-item[data-nav]'), function (b) {
+      if (b.getAttribute('data-nav') === ui.screen) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
   }
 
