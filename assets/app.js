@@ -480,6 +480,7 @@
           (recent.length ? '<button type="button" class="link" data-act="log">الكل</button>' : '') + '</div>' +
         recentHtml +
       '</div>' +
+      '<div class="fab-spacer"></div>' +
       '</section>';
   }
 
@@ -713,6 +714,7 @@
       '</div>' +
       list +
       planCard(owed, monthly) +
+      '<div class="fab-spacer"></div>' +
       '</section>';
   }
 

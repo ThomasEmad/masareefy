@@ -303,6 +303,7 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 
 /* ---------------- buttons ---------------- */
 .btn {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -577,6 +578,8 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .setting-row .s { font-size: 11.5px; color: var(--muted); }
 .setting-row .v { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .setting-row.danger .t { color: var(--danger); }
+
+.fab-spacer { height: 64px; flex: none; }
 
 /* ---------------- dock ---------------- */
 .tabbar {
