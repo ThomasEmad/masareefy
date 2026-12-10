@@ -58,7 +58,11 @@
     logMonth: monthKey(todayISO()),
     insMonth: monthKey(todayISO()),
     search: '',
-    person: null
+    person: null,
+    recName: '',
+    recAmount: '',
+    recDay: 1,
+    recCat: null
   };
 
   function loadState() {
@@ -67,6 +71,8 @@
       expenses: [],
       categories: [],
       debts: [],
+      recurring: [],
+      goal: { name: '', target: 0, due: '', deposits: [] },
       settings: { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0 },
       createdAt: new Date().toISOString()
     };
@@ -86,9 +92,45 @@
               category: String(e.category || 'تانية'),
               date: e.date,
               note: String(e.note || ''),
-              createdAt: e.createdAt || 0
+              createdAt: e.createdAt || 0,
+              recId: e.recId ? String(e.recId) : null,
+              recMonth: e.recMonth ? String(e.recMonth) : null
             };
           });
+          if (Array.isArray(p.recurring)) {
+            data.recurring = p.recurring.filter(function (r) {
+              return r && typeof r.amount === 'number' && isFinite(r.amount) && r.amount > 0;
+            }).map(function (r) {
+              return {
+                id: r.id || uid(),
+                name: String(r.name || 'مصروف متكرر').slice(0, 40),
+                amount: Math.round(r.amount * 100) / 100,
+                category: String(r.category || 'تانية'),
+                day: Math.min(31, Math.max(1, Number(r.day) || 1)),
+                start: /^\d{4}-\d{2}$/.test(r.start) ? r.start : monthKey(todayISO()),
+                lastPosted: /^\d{4}-\d{2}$/.test(r.lastPosted) ? r.lastPosted : null,
+                active: r.active !== false,
+                createdAt: r.createdAt || 0
+              };
+            });
+          }
+          if (p.goal && typeof p.goal === 'object') {
+            data.goal = {
+              name: String(p.goal.name || '').slice(0, 40),
+              target: Math.max(0, Number(p.goal.target) || 0),
+              due: /^\d{4}-\d{2}-\d{2}$/.test(p.goal.due) ? p.goal.due : '',
+              deposits: (Array.isArray(p.goal.deposits) ? p.goal.deposits : []).filter(function (x) {
+                return x && typeof x.amount === 'number' && isFinite(x.amount);
+              }).map(function (x) {
+                return {
+                  id: x.id || uid(),
+                  amount: Math.round(x.amount * 100) / 100,
+                  date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayISO(),
+                  createdAt: x.createdAt || 0
+                };
+              })
+            };
+          }
           if (Array.isArray(p.categories)) {
             data.categories = p.categories.filter(function (c) { return c && c.name; }).map(function (c) {
               return { name: c.name, icon: c.icon || 'tag', custom: !!c.custom };
@@ -285,6 +327,64 @@
   function totalOwed() {
     return Math.round(state.debts.reduce(function (a, d) { return a + debtRemaining(d); }, 0) * 100) / 100;
   }
+  /* ---------------- recurring + goal ---------------- */
+
+  function activeRecurring() {
+    return (state.recurring || []).filter(function (r) { return r.active; });
+  }
+  function nextRecurringDate(r) {
+    // first month that has not been posted yet, on its day (clamped to the month length)
+    var from = r.lastPosted ? shiftMonth(r.lastPosted, 1) : r.start;
+    var day = Math.min(r.day, daysInMonth(from));
+    return { month: from, iso: from + '-' + pad(day) };
+  }
+  function runRecurring() {
+    var today = todayISO();
+    var cur = monthKey(today);
+    var todayDay = Number(today.slice(8, 10));
+    var posted = [];
+    var changed = false;
+    (state.recurring || []).forEach(function (r) {
+      if (!r.active) return;
+      var from = r.lastPosted ? shiftMonth(r.lastPosted, 1) : r.start;
+      var guard = 0;
+      while (from <= cur && guard < 60) {
+        guard++;
+        var day = Math.min(r.day, daysInMonth(from));
+        var due = from < cur || (from === cur && todayDay >= day);
+        if (!due) break;
+        var exists = state.expenses.some(function (e) { return e.recId === r.id && e.recMonth === from; });
+        if (!exists) {
+          state.expenses.push({
+            id: uid(), amount: r.amount, category: r.category,
+            date: from + '-' + pad(day), note: r.name, createdAt: Date.now(),
+            recId: r.id, recMonth: from
+          });
+          posted.push({ name: r.name, month: from, amount: r.amount });
+        }
+        r.lastPosted = from;
+        changed = true;
+        from = shiftMonth(from, 1);
+      }
+    });
+    if (changed) saveState();
+    return posted;
+  }
+  function recurringMonthlyTotal() {
+    return Math.round(activeRecurring().reduce(function (a, r) { return a + r.amount; }, 0) * 100) / 100;
+  }
+  function goalSaved() {
+    return Math.round(((state.goal && state.goal.deposits) || []).reduce(function (a, d) { return a + d.amount; }, 0) * 100) / 100;
+  }
+  function monthsUntil(iso) {
+    if (!iso) return 0;
+    var today = todayISO();
+    var a = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1);
+    var b = new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, 1);
+    var m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+    return m > 0 ? m : 0;
+  }
+
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------------- toast ---------------- */
@@ -480,6 +580,7 @@
           '<span class="stat-note">' + (b.budget > 0 ? pct((b.fixedSpent / b.budget) * 100) + ' من الميزانية' : 'سكن وتحويلات وغيرها') + '</span>' +
         '</div>' +
       '</div>' +
+      goalCard() +
       '<div class="section">' +
         '<div class="section-head"><h2 class="h-section">آخر الحركات</h2>' +
           (recent.length ? '<button type="button" class="link" data-act="log">الكل</button>' : '') + '</div>' +
@@ -584,6 +685,7 @@
         '<span class="num" style="font-size:17px;font-weight:600">' + num(fmtMoney(sum(all))) + ' ج.م</span>' +
       '</div>' +
       '<input class="input" type="search" placeholder="دوّر على مصروف…" value="' + escapeHtml(ui.search) + '" data-role="search" aria-label="بحث">' +
+      '<p class="hint" style="margin:0">لمس أي حركة تعدّل مبلغها أو تاريخها أو فئتها.</p>' +
       body +
       '</section>';
   }
@@ -751,6 +853,114 @@
       '</div>';
   }
 
+  /* ---------------- recurring sheet ---------------- */
+
+  function sheetRecurring() {
+    var list = state.recurring || [];
+    var rows = list.length ? list.map(function (r) {
+      var nx = nextRecurringDate(r);
+      var last = r.lastPosted ? monthLabel(r.lastPosted) : 'لسه ما اتسجلش';
+      return '<div class="setting-row" style="padding-inline:0">' +
+        '<span class="row-ico">' + iconFor(r.category) + '</span>' +
+        '<span class="row-main"><span class="row-title">' + escapeHtml(r.name) + '</span>' +
+        '<span class="row-sub">' + moneyPlain(r.amount) + ' · يوم ' + num(r.day) + ' كل شهر · آخر تسجيل: ' + escapeHtml(last) + '</span>' +
+        (r.active ? '<span class="row-sub">الجاي: ' + escapeHtml(dateLabel(nx.iso)) + '</span>' : '<span class="row-sub">موقوف مؤقتًا</span>') +
+        '</span>' +
+        '<button type="button" class="pill-toggle" data-act="rec-toggle" data-id="' + r.id + '" aria-pressed="' + (r.active ? 'true' : 'false') + '">' + (r.active ? 'شغال' : 'موقوف') + '</button>' +
+        '<button type="button" class="icon-btn" data-act="rec-del" data-id="' + r.id + '" aria-label="حذف">' + ICONS.trash + '</button>' +
+        '</div>';
+    }).join('') : '<p class="hint">مفيش مصاريف متكررة. ضيف السكن أو النت أو الموبايل مرة واحدة، وهيتسجلوا لوحدهم كل شهر.</p>';
+
+    openSheet('المصاريف المتكررة',
+      '<p class="hint">بتتسجل لوحدها في يومها، ومرة واحدة بس في الشهر حتى لو فتحت التطبيق متأخر أو من جهاز تاني.</p>' +
+      '<div class="list">' + rows + '</div>' +
+      '<div class="card tight" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span class="eyebrow">إجمالي المتكرر في الشهر</span>' +
+        '<span class="num" style="font-weight:600">' + money0(recurringMonthlyTotal()) + '</span></div>' +
+      '<button type="button" class="btn btn-primary btn-block" data-act="add-rec">' + ICONS.plus + ' متكرر جديد</button>');
+  }
+
+  function sheetAddRec() {
+    var cat = ui.recCat || (state.categories[0] && state.categories[0].name);
+    var chips = state.categories.map(function (c) {
+      return '<button type="button" class="chip" data-act="rec-cat" data-cat="' + escapeHtml(c.name) + '" aria-pressed="' +
+        (c.name === cat ? 'true' : 'false') + '">' + iconFor(c.name) + '<span>' + escapeHtml(c.name) + '</span></button>';
+    }).join('');
+    var start = shiftMonth(monthKey(todayISO()), 1);
+    openSheet('مصروف متكرر',
+      '<div class="field"><label class="label" for="rName">الاسم</label>' +
+        '<input class="input" id="rName" type="text" placeholder="مثال: الإنترنت" maxlength="40" value="' + escapeHtml(ui.recName || '') + '"></div>' +
+      '<div class="field"><label class="label" for="rAmount">المبلغ</label>' +
+        '<input class="input" id="rAmount" type="text" inputmode="decimal" placeholder="0" value="' + escapeHtml(ui.recAmount || '') + '"></div>' +
+      '<div class="field"><label class="label" for="rDay">يوم الشهر</label>' +
+        '<input class="input" id="rDay" type="text" inputmode="numeric" placeholder="1" value="' + escapeHtml(String(ui.recDay || 1)) + '"></div>' +
+      '<div class="field"><span class="label">الفئة</span><div class="chips">' + chips + '</div></div>' +
+      '<p class="hint">أول تسجيل تلقائي: ' + escapeHtml(monthLabel(start)) + ' — لو اليوم مش موجود في الشهر، بنستخدم آخر يوم فيه.</p>' +
+      '<button type="button" class="btn btn-primary btn-block" data-act="save-rec">حفظ المتكرر</button>',
+      function () {
+        if ($('rName')) $('rName').focus();
+      });
+  }
+
+  /* ---------------- goal sheets ---------------- */
+
+  function sheetGoal() {
+    var g = state.goal || { name: '', target: 0, due: '', deposits: [] };
+    openSheet('هدف ادخاري',
+      '<div class="field"><label class="label" for="gName">اسم الهدف</label>' +
+        '<input class="input" id="gName" type="text" placeholder="مثال: لابتوب" maxlength="40" value="' + escapeHtml(g.name) + '"></div>' +
+      '<div class="field"><label class="label" for="gTarget">المبلغ المطلوب</label>' +
+        '<input class="input" id="gTarget" type="text" inputmode="decimal" placeholder="0" value="' + (g.target ? escapeHtml(String(g.target)) : '') + '"></div>' +
+      '<div class="field"><label class="label" for="gDue">التاريخ اللي محتاجه فيه</label>' +
+        '<input class="input" id="gDue" type="date" value="' + escapeHtml(g.due) + '"></div>' +
+      '<p class="hint">بنحسب المتبقي ونقولك تحوش كام في الشهر عشان توصل في الوقت.</p>' +
+      '<button type="button" class="btn btn-primary btn-block" data-act="save-goal">حفظ الهدف</button>' +
+      (g.target > 0 ? '<button type="button" class="btn btn-ghost btn-block" data-act="del-goal">امسح الهدف</button>' : ''),
+      function () { if ($('gName')) $('gName').focus(); });
+  }
+
+  function sheetGoalAdd() {
+    openSheet('حوّشت مبلغ',
+      '<div class="field"><label class="label" for="gaAmount">المبلغ</label>' +
+        '<input class="input" id="gaAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label class="label" for="gaDate">التاريخ</label>' +
+        '<input class="input" id="gaDate" type="date" value="' + todayISO() + '"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" data-act="save-goal-add">سجّل التحويش</button>',
+      function () { if ($('gaAmount')) $('gaAmount').focus(); });
+  }
+
+  function goalCard() {
+    var g = state.goal || { target: 0, deposits: [] };
+    if (!(g.target > 0)) {
+      return '<div class="card goal-card">' +
+        '<div class="section-head" style="padding:0"><h2 class="h-section">هدف ادخاري</h2>' +
+          '<button type="button" class="link" data-act="edit-goal">حدد هدف</button></div>' +
+        '<p class="hint">حدد مبلغ وتاريخ، وأنا أحسبلك تحوش كام كل شهر عشان توصل.</p>' +
+        '</div>';
+    }
+    var saved = goalSaved();
+    var left = Math.max(0, Math.round((g.target - saved) * 100) / 100);
+    var pc = g.target > 0 ? Math.min(100, (saved / g.target) * 100) : 0;
+    var months = monthsUntil(g.due);
+    var per = months > 0 ? left / months : left;
+    var line = left <= 0
+      ? 'وصلت للهدف 🎉'
+      : (months > 0
+        ? 'محتاج تحوش ' + money0(per) + ' في الشهر على مدى ' + num(months) + ' شهر'
+        : 'محتاج تحوش ' + money0(left) + ' — التاريخ قرب');
+    return '<div class="card goal-card">' +
+      '<div class="section-head" style="padding:0">' +
+        '<div><span class="eyebrow">هدف ادخاري</span><h2 class="h-section">' + escapeHtml(g.name || 'هدفي') + '</h2></div>' +
+        '<button type="button" class="link" data-act="edit-goal">تعديل</button></div>' +
+      '<div class="goal-amounts"><span class="num goal-saved">' + money0(saved) + '</span>' +
+        '<span class="eyebrow">من ' + money0(g.target) + (g.due ? ' · ' + escapeHtml(dateLabel(g.due)) : '') + '</span></div>' +
+      '<div class="meter" style="margin-top:10px"><div class="meter-fill" style="width:' + pc.toFixed(1) + '%"></div></div>' +
+      '<div class="meter-legend"><span>المتبقي ' + money0(left) + '</span><span>' + pct(pc) + '</span></div>' +
+      '<p class="hint" style="margin-top:8px">' + line + '</p>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-act="goal-add" style="margin-top:10px">حوّشت مبلغ</button>' +
+      '</div>';
+  }
+
   /* ---------------- settings ---------------- */
 
   function screenSettings() {
@@ -771,6 +981,12 @@
         '<button type="button" class="setting-row" data-act="edit-repay">' +
           '<span><span class="t">مبلغ السداد الشهري</span><br><span class="s">لحساب مدة سداد الديون</span></span>' +
           '<span class="v">' + (monthly > 0 ? num(fmtMoney(monthly)) + ' ج.م' : 'مش محدد') + '</span></button>' +
+        '<button type="button" class="setting-row" data-act="manage-recurring">' +
+          '<span><span class="t">المصاريف المتكررة</span><br><span class="s">سكن، نت، موبايل — بتتسجل لوحدها كل شهر</span></span>' +
+          '<span class="v">' + (activeRecurring().length ? num(activeRecurring().length) + ' شغال' : 'مفيش') + '</span></button>' +
+        '<button type="button" class="setting-row" data-act="edit-goal">' +
+          '<span><span class="t">الهدف الادخاري</span><br><span class="s">مبلغ وتاريخ، وتحوش كام في الشهر</span></span>' +
+          '<span class="v">' + ((state.goal && state.goal.target > 0) ? money0(goalSaved()) : 'مش محدد') + '</span></button>' +
         '<button type="button" class="setting-row" data-act="manage-cats">' +
           '<span><span class="t">الفئات</span><br><span class="s">إضافة، حذف، ثابت/متغير، احتياج/رغبة</span></span>' +
           '<span class="v">' + num(state.categories.length) + '</span></button>' +
@@ -1339,9 +1555,11 @@
       e.date = $('eDate').value || e.date;
       e.note = $('eNote').value.trim();
       saveState();
+      var keepY = window.scrollY;
       closeSheet();
-      toast('اتحفظ');
+      toast('اتحفظ التعديل');
       render();
+      window.scrollTo(0, keepY);
       return;
     }
     if (act === 'delete-expense') { deleteExpense(el.getAttribute('data-id')); return; }
@@ -1401,6 +1619,94 @@
         'بنستخدمه لحساب مدة السداد.', function (v) {
           state.settings.repayMonthly = v; saveState(); render();
         });
+      return;
+    }
+    if (act === 'manage-recurring') { sheetRecurring(); return; }
+    if (act === 'add-rec') { ui.recName = ''; ui.recAmount = ''; ui.recDay = 1; ui.recCat = null; sheetAddRec(); return; }
+    if (act === 'rec-cat') { ui.recCat = el.getAttribute('data-cat'); sheetAddRec(); return; }
+    if (act === 'rec-toggle') {
+      var rr = state.recurring.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+      if (!rr) return;
+      rr.active = !rr.active;
+      saveState();
+      sheetRecurring();
+      toast(rr.active ? 'شغّال تاني' : 'موقوف مؤقتًا');
+      return;
+    }
+    if (act === 'rec-del') {
+      var rid = el.getAttribute('data-id');
+      var gone = state.recurring.filter(function (x) { return x.id === rid; })[0];
+      if (!gone) return;
+      state.recurring = state.recurring.filter(function (x) { return x.id !== rid; });
+      saveState();
+      sheetRecurring();
+      toast('اتشال المتكرر', 'تراجع', false, function () {
+        state.recurring.push(gone);
+        saveState();
+        render();
+        toast('رجع تاني');
+      });
+      return;
+    }
+    if (act === 'save-rec') {
+      var rname = ($('rName').value || '').trim();
+      var ramount = parseAmount($('rAmount').value);
+      var rday = Math.min(31, Math.max(1, parseInt($('rDay').value, 10) || 1));
+      ui.recName = rname; ui.recAmount = $('rAmount').value; ui.recDay = rday;
+      if (!rname) { toast('اكتب اسم المصروف', null, true); return; }
+      if (!(ramount > 0)) { toast('المبلغ مش مظبوط', null, true); return; }
+      state.recurring.push({
+        id: uid(), name: rname, amount: Math.round(ramount * 100) / 100,
+        category: ui.recCat || (state.categories[0] && state.categories[0].name) || 'تانية',
+        day: rday, start: monthKey(todayISO()), lastPosted: monthKey(todayISO()),
+        active: true, createdAt: Date.now()
+      });
+      saveState();
+      ui.recName = ''; ui.recAmount = ''; ui.recDay = 1;
+      closeSheet();
+      render();
+      toast('اتضاف · أول تسجيل ' + monthLabel(shiftMonth(monthKey(todayISO()), 1)));
+      return;
+    }
+    if (act === 'edit-goal') { sheetGoal(); return; }
+    if (act === 'save-goal') {
+      var gname = ($('gName').value || '').trim();
+      var gtarget = parseAmount($('gTarget').value);
+      var gdue = $('gDue').value || '';
+      if (!(gtarget > 0)) { toast('اكتب مبلغ الهدف', null, true); return; }
+      if (!state.goal) state.goal = { name: '', target: 0, due: '', deposits: [] };
+      state.goal.name = gname || 'هدفي';
+      state.goal.target = Math.round(gtarget * 100) / 100;
+      state.goal.due = gdue;
+      saveState();
+      closeSheet();
+      render();
+      toast('اتحفظ الهدف');
+      return;
+    }
+    if (act === 'del-goal') {
+      var oldGoal = state.goal;
+      state.goal = { name: '', target: 0, due: '', deposits: [] };
+      saveState();
+      closeSheet();
+      render();
+      toast('اتشال الهدف', 'تراجع', false, function () {
+        state.goal = oldGoal; saveState(); render(); toast('رجع تاني');
+      });
+      return;
+    }
+    if (act === 'goal-add') { sheetGoalAdd(); return; }
+    if (act === 'save-goal-add') {
+      var ga = parseAmount($('gaAmount').value);
+      if (!(ga > 0)) { toast('المبلغ مش مظبوط', null, true); return; }
+      if (!state.goal) state.goal = { name: '', target: 0, due: '', deposits: [] };
+      state.goal.deposits.push({ id: uid(), amount: Math.round(ga * 100) / 100, date: $('gaDate').value || todayISO(), createdAt: Date.now() });
+      saveState();
+      closeSheet();
+      render();
+      toast('اتسجل التحويش ' + fmtMoney(ga) + ' ج.م', 'تراجع', false, function () {
+        state.goal.deposits.pop(); saveState(); render(); toast('اتشال');
+      });
       return;
     }
     if (act === 'edit-cat-budgets') { sheetCatBudgets(); return; }
@@ -1473,7 +1779,15 @@
     var hash = (location.hash || '').replace('#/', '');
     if (['home', 'insights', 'debts'].indexOf(hash) >= 0) ui.screen = hash;
     snapshot();
+    var posted = runRecurring();
     render();
+    if (posted.length) {
+      var total = posted.reduce(function (a, x) { return a + x.amount; }, 0);
+      toast('اتسجلت ' + num(posted.length) + ' مصاريف متكررة · ' + money0(total), 'شوف', false, function () {
+        ui.logMonth = monthKey(todayISO());
+        navigate('log');
+      });
+    }
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {

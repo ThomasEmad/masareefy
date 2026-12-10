@@ -588,6 +588,13 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 }
 .pill-toggle[aria-pressed="true"] { color: var(--accent); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.10); }
 
+
+/* ---------------- savings goal ---------------- */
+.goal-card .section-head { align-items: flex-start; }
+.goal-amounts { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); }
+.goal-saved { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+.goal-card .meter-legend { margin-top: 6px; }
+
 /* ---------------- dock ---------------- */
 .tabbar {
   position: fixed;
