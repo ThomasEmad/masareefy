@@ -409,7 +409,7 @@
         '<span class="txt"><span class="cat-name">' + escapeHtml(e.category) + '</span>' +
         (e.note ? ' <span class="muted" style="font-size:11px">· ' + escapeHtml(e.note) + '</span>' : '') +
         '<div class="date">' + escapeHtml(dateLabel(e.date)) + '</div></span>' +
-        '<span class="amt">' + fmtMoney(e.amount) + '</span></div>';
+        '<span class="amt">' + fmtMoney(e.amount) + ' ج.م</span></div>';
     }).join('');
 
     // per-category change vs previous month
