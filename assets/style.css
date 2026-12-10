@@ -700,13 +700,15 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
     gap: var(--sp-4);
     align-items: start;
   }
-  .screen > .hero,
-  .screen > .month-nav,
-  .screen > .section,
-  .screen > .card.flush,
-  .screen > .split-card { grid-column: 1 / -1; }
+  /* everything spans the full content width by default; only a few pair up */
+  .screen > * { grid-column: 1 / -1; }
+  .screen > .debt-hero { grid-column: 1 / 2; }
+  .screen > .list { grid-column: 2 / 3; }
   .hero-amount { font-size: 40px; }
-  .screen > .empty { grid-column: 1 / -1; }
+  .appbar-slot.end { display: none; }
+  .hero { padding: var(--sp-6); }
+  .card { padding: var(--sp-4) var(--sp-6); }
+  .card.tight { padding: var(--sp-3) var(--sp-6); }
 }
 
 /* ---------------- sheet ---------------- */
