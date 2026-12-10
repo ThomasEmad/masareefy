@@ -156,6 +156,11 @@
 
   function fmtMoneyUnit(n) { return fmtMoney(n) + ' ج.م'; }
 
+  /* keep digits, signs and % in one LTR island so RTL text doesn't reorder them */
+  function num(x) { return '<bdi dir="ltr">' + x + '</bdi>'; }
+  function moneyHTML(n) { return num(fmtMoney(n)) + ' ج.م'; }
+  function pctHTML(v) { return num(v + '%'); }
+
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -236,6 +241,8 @@
     renderLog();
     renderAnalysis();
     renderTodayLine();
+    renderDateLine();
+    syncQuickDates();
     var saveBtn = $('btnSave');
     if (saveBtn) saveBtn.disabled = !(parseAmount($('amount').value) > 0);
   }
@@ -263,6 +270,21 @@
         '<span class="nm">' + escapeHtml(c.name) + '</span>' +
         '</button>';
     }).join('');
+  }
+
+  function renderDateLine() {
+    var el = $('dateLine');
+    if (!el) return;
+    var v = $('date').value;
+    el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : '';
+  }
+
+  function syncQuickDates() {
+    var today = todayISO();
+    var cur = $('date').value;
+    Array.prototype.forEach.call(document.querySelectorAll('#quickDates button'), function (b) {
+      b.setAttribute('aria-pressed', cur === isoAddDays(today, Number(b.getAttribute('data-offset'))) ? 'true' : 'false');
+    });
   }
 
   function renderTodayLine() {
@@ -309,14 +331,14 @@
       var items = byDate[date];
       var dayTotal = sum(items);
       return '<div class="day-group">' +
-        '<div class="day-head"><span>' + escapeHtml(dateLabel(date)) + '</span><strong>' + fmtMoneyUnit(dayTotal) + '</strong></div>' +
+        '<div class="day-head"><span>' + escapeHtml(dateLabel(date)) + '</span><strong>' + moneyHTML(dayTotal) + '</strong></div>' +
         '<div class="items">' + items.map(function (e) {
           var c = getCat(e.category);
           return '<button type="button" class="item" data-edit="' + escapeHtml(e.id) + '">' +
             '<span class="ico" style="background:' + hexToRgba(c.color, .14) + ';color:' + c.color + '">' + iconFor(c) + '</span>' +
             '<span class="txt"><span class="cat-name">' + escapeHtml(e.category) + '</span>' +
             (e.note ? '<span class="note">' + escapeHtml(e.note) + '</span>' : '') + '</span>' +
-            '<span class="amt">' + fmtMoney(e.amount) + '</span>' +
+            '<span class="amt">' + num(fmtMoney(e.amount)) + '</span>' +
             '</button>';
         }).join('') + '</div></div>';
     }).join('');
@@ -371,8 +393,8 @@
       var arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '=');
       deltaHtml = '<div class="kpi wide">' +
         '<span class="k-label">مقارنة بـ ' + escapeHtml(monthLabel(prevKey)) + '</span>' +
-        '<div class="val ' + cls + '">' + arrow + ' ' + (diff > 0 ? '+' : '') + fmtMoney(diff) + ' ج.م (' + (pct > 0 ? '+' : '') + pct + '%)</div>' +
-        '<div class="sub">الشهر اللي فات: ' + fmtMoneyUnit(prevTotal) + '</div>' +
+        '<div class="val ' + cls + '">' + arrow + ' ' + num((diff > 0 ? '+' : '') + fmtMoney(diff)) + ' ج.م ' + num('(' + (pct > 0 ? '+' : '') + pct + '%)') + '</div>' +
+        '<div class="sub">الشهر اللي فات: ' + moneyHTML(prevTotal) + '</div>' +
         '</div>';
     } else {
       deltaHtml = '<div class="kpi wide">' +
@@ -388,17 +410,17 @@
 
     var legend = segments.slice(0, 6).map(function (s) {
       return '<div class="legend-row"><span class="dot" style="background:' + s.color + '"></span>' +
-        '<span class="nm">' + escapeHtml(s.name) + '</span><span class="pc">' + Math.round(s.pct) + '%</span></div>';
+        '<span class="nm">' + escapeHtml(s.name) + '</span><span class="pc">' + pctHTML(Math.round(s.pct)) + '</span></div>';
     }).join('');
     if (segments.length > 6) {
       legend += '<div class="legend-row"><span class="dot" style="background:#2b3746"></span><span class="nm muted">باقي الفئات</span>' +
-        '<span class="pc">' + Math.round(segments.slice(6).reduce(function (a, s) { return a + s.pct; }, 0)) + '%</span></div>';
+        '<span class="pc">' + pctHTML(Math.round(segments.slice(6).reduce(function (a, s) { return a + s.pct; }, 0))) + '</span></div>';
     }
 
     var bars = segments.map(function (s) {
       return '<div class="bar-row">' +
         '<div class="bar-top"><span>' + escapeHtml(s.name) + '</span>' +
-        '<span><span class="amt">' + fmtMoney(s.total) + ' ج.م</span> <span class="pc">' + Math.round(s.pct) + '%</span></span></div>' +
+        '<span><span class="amt">' + moneyHTML(s.total) + '</span> <span class="pc">' + pctHTML(Math.round(s.pct)) + '</span></span></div>' +
         '<div class="bar"><span style="width:' + Math.max(2, s.pct).toFixed(1) + '%;background:' + s.color + '"></span></div>' +
         '</div>';
     }).join('');
@@ -409,7 +431,7 @@
         '<span class="txt"><span class="cat-name">' + escapeHtml(e.category) + '</span>' +
         (e.note ? ' <span class="muted" style="font-size:11px">· ' + escapeHtml(e.note) + '</span>' : '') +
         '<div class="date">' + escapeHtml(dateLabel(e.date)) + '</div></span>' +
-        '<span class="amt">' + fmtMoney(e.amount) + ' ج.م</span></div>';
+        '<span class="amt">' + moneyHTML(e.amount) + '</span></div>';
     }).join('');
 
     // per-category change vs previous month
@@ -425,9 +447,9 @@
     var changeRows = changes.map(function (c) {
       var cls = c.diff > 0 ? 'delta-up' : (c.diff < 0 ? 'delta-down' : 'delta-flat');
       var txt;
-      if (c.before <= 0) txt = 'جديد الشهر ده: ' + fmtMoney(c.now);
+      if (c.before <= 0) txt = 'جديد الشهر ده: ' + moneyHTML(c.now);
       else if (c.diff === 0) txt = 'زي ما هو';
-      else txt = (c.diff > 0 ? '+' : '') + fmtMoney(c.diff) + ' ج.م';
+      else txt = num((c.diff > 0 ? '+' : '') + fmtMoney(c.diff)) + ' ج.م';
       return '<div class="legend-row" style="justify-content:space-between">' +
         '<span class="dot" style="background:' + c.cat.color + '"></span>' +
         '<span class="nm">' + escapeHtml(c.name) + '</span>' +
@@ -437,17 +459,17 @@
     body.innerHTML =
       '<div class="kpi-grid">' +
         '<div class="kpi wide"><span class="k-label">إجمالي ' + escapeHtml(monthLabel(key)) + '</span>' +
-          '<div class="val">' + fmtMoneyUnit(total) + '</div>' +
-          '<div class="sub">' + list.length + ' مصروف · متوسط ' + fmtMoneyUnit(perDay) + ' في اليوم</div></div>' +
+          '<div class="val">' + moneyHTML(total) + '</div>' +
+          '<div class="sub">' + num(list.length) + ' مصروف · متوسط ' + moneyHTML(perDay) + ' في اليوم</div></div>' +
         deltaHtml +
         '<div class="kpi"><span class="k-label">أكبر فئة</span><div class="val">' + escapeHtml(biggest.name) + '</div>' +
-          '<div class="sub">' + fmtMoneyUnit(biggest.total) + ' · ' + Math.round((biggest.total / total) * 100) + '% من الشهر</div></div>' +
-        '<div class="kpi"><span class="k-label">أكبر مصروف واحد</span><div class="val">' + fmtMoneyUnit(maxExpense.amount) + '</div>' +
+          '<div class="sub">' + moneyHTML(biggest.total) + ' · ' + pctHTML(Math.round((biggest.total / total) * 100)) + ' من الشهر</div></div>' +
+        '<div class="kpi"><span class="k-label">أكبر مصروف واحد</span><div class="val">' + moneyHTML(maxExpense.amount) + '</div>' +
           '<div class="sub">' + escapeHtml(maxExpense.category) + ' · ' + escapeHtml(dateLabel(maxExpense.date)) + '</div></div>' +
       '</div>' +
       '<div class="card"><div class="section-title">فلوسك راحت فين</div>' +
         '<div class="donut-wrap"><div class="donut-center">' + donutSVG(segments, 132) +
-        '<div class="c-in"><span>الشهر</span><strong>' + fmtMoney(total) + '</strong></div></div>' +
+        '<div class="c-in"><span>الشهر</span><strong>' + num(fmtMoney(total)) + '</strong></div></div>' +
         '<div class="legend">' + legend + '</div></div></div>' +
       '<div class="card"><div class="section-title">الفئات بالتفصيل</div><div class="bars">' + bars + '</div></div>' +
       (changeRows ? '<div class="card"><div class="section-title">التغيير عن الشهر اللي فات</div><div class="legend">' + changeRows + '</div></div>' : '') +
@@ -535,10 +557,16 @@
         '<input id="editAmount" type="text" inputmode="decimal" value="' + fmtMoney(e.amount) + '"></div>' +
       '<div class="field"><label for="editCat">الفئة</label>' +
         '<select id="editCat" style="width:100%;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px;padding:11px 12px;font-size:15px">' + options + '</select></div>' +
-      '<div class="field"><label for="editDate">التاريخ</label><input id="editDate" type="date" value="' + e.date + '"></div>' +
+      '<div class="field"><label for="editDate">التاريخ</label><input id="editDate" type="date" value="' + e.date + '">' +
+        '<p class="hint" id="editDateLine">' + escapeHtml(dateLabel(e.date)) + '</p></div>' +
       '<div class="field"><label for="editNote">ملاحظة</label><input id="editNote" type="text" value="' + escapeHtml(e.note) + '"></div>' +
       '<button class="btn-primary" id="btnEditSave" type="button">حفظ التعديلات</button>' +
       '<button class="btn-ghost danger" id="btnEditDelete" type="button">حذف المصروف</button>');
+
+    $('editDate').addEventListener('change', function () {
+      var v = $('editDate').value;
+      $('editDateLine').textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : '';
+    });
 
     $('btnEditSave').addEventListener('click', function () {
       var amount = parseAmount($('editAmount').value);
@@ -816,6 +844,7 @@
       if (ev.key === 'Enter') { ev.preventDefault(); saveExpense(); }
     });
 
+    dateInput.addEventListener('change', function () { renderDateLine(); syncQuickDates(); });
     $('btnSave').addEventListener('click', saveExpense);
     $('note').addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') { ev.preventDefault(); saveExpense(); }
@@ -834,9 +863,8 @@
       b.addEventListener('click', function () {
         var off = Number(b.getAttribute('data-offset'));
         dateInput.value = isoAddDays(todayISO(), off);
-        Array.prototype.forEach.call(document.querySelectorAll('#quickDates button'), function (x) {
-          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
-        });
+        renderDateLine();
+        syncQuickDates();
       });
     });
 
