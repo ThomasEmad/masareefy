@@ -423,6 +423,7 @@
     $('sheetBody').innerHTML = html;
     $('scrim').hidden = false;
     $('sheet').hidden = false;
+    document.body.classList.add('sheet-open');
     document.body.style.overflow = 'hidden';
     if (onMount) onMount();
   }
@@ -430,6 +431,7 @@
   function closeSheet() {
     $('scrim').hidden = true;
     $('sheet').hidden = true;
+    document.body.classList.remove('sheet-open');
     document.body.style.overflow = '';
     if (sheetReturnFocus && sheetReturnFocus.focus) {
       try { sheetReturnFocus.focus(); } catch (e) { /* ignore */ }

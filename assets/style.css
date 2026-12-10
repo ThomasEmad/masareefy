@@ -302,6 +302,8 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .empty-text { font-size: 12.5px; line-height: 1.7; max-width: 260px; }
 
 /* ---------------- buttons ---------------- */
+.btn svg, .setting-row svg, .row svg { flex: none; }
+.btn svg { width: 18px; height: 18px; }
 .btn {
   white-space: nowrap;
   display: inline-flex;
@@ -755,6 +757,8 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .sheet-head h2 { font-size: 16px; font-weight: 600; }
 .sheet-body { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+body.sheet-open .fab { display: none !important; }
 
 /* ---------------- toast ---------------- */
 .toast {
