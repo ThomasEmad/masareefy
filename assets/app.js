@@ -677,6 +677,7 @@
         '<span class="num" style="font-weight:600">' + num(fmtMoney(total)) + ' ج.م</span></div>' +
         '<div class="spark">' + bars + '</div></div>' +
       body +
+      '<div class="fab-spacer"></div>' +
       '</section>';
   }
 
