@@ -159,32 +159,38 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 }
 .cat {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 8px;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 6px 10px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   border: 1px solid transparent;
-  text-align: right;
+  text-align: center;
   transition: border-color .15s ease, background .15s ease, transform .08s ease;
   min-width: 0;
 }
 .cat:active { transform: scale(.98); }
 .cat .ico {
   flex: 0 0 auto;
-  width: 28px; height: 28px;
-  border-radius: 9px;
+  width: 32px; height: 32px;
+  border-radius: 10px;
   display: grid; place-items: center;
 }
-.cat .ico svg { width: 16px; height: 16px; }
+.cat .ico svg { width: 18px; height: 18px; }
 .cat .nm {
-  font-size: 12.5px;
-  display: block;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-dim);
+  display: block;
+  max-width: 100%;
+  line-height: 1.35;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .cat[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-3); }
 .cat[aria-pressed="true"] .nm { color: var(--text); font-weight: 700; }
