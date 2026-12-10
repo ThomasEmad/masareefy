@@ -154,8 +154,11 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 
 .cat-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+@media (max-width: 359px) {
+  .cat-grid { grid-template-columns: repeat(3, 1fr); }
 }
 .cat {
   display: flex;
@@ -481,7 +484,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .toast.err { background: #3a1a1c; color: var(--danger); border-color: rgba(255,107,107,.3); }
 
 @media (min-width: 480px) {
-  .cat-grid { grid-template-columns: repeat(4, 1fr); }
+  .cat-grid { grid-template-columns: repeat(5, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
