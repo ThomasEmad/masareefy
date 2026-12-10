@@ -859,12 +859,10 @@
     var list = state.recurring || [];
     var rows = list.length ? list.map(function (r) {
       var nx = nextRecurringDate(r);
-      var last = r.lastPosted ? monthLabel(r.lastPosted) : 'لسه ما اتسجلش';
       return '<div class="setting-row" style="padding-inline:0">' +
         '<span class="row-ico">' + iconFor(r.category) + '</span>' +
         '<span class="row-main"><span class="row-title">' + escapeHtml(r.name) + '</span>' +
-        '<span class="row-sub">' + moneyPlain(r.amount) + ' · يوم ' + num(r.day) + ' كل شهر · آخر تسجيل: ' + escapeHtml(last) + '</span>' +
-        (r.active ? '<span class="row-sub">الجاي: ' + escapeHtml(dateLabel(nx.iso)) + '</span>' : '<span class="row-sub">موقوف مؤقتًا</span>') +
+        '<span class="row-sub">' + moneyPlain(r.amount) + ' · يوم ' + num(r.day) + (r.active ? ' · الجاي ' + escapeHtml(dateLabel(nx.iso)) : ' · موقوف مؤقتًا') + '</span>' +
         '</span>' +
         '<button type="button" class="pill-toggle" data-act="rec-toggle" data-id="' + r.id + '" aria-pressed="' + (r.active ? 'true' : 'false') + '">' + (r.active ? 'شغال' : 'موقوف') + '</button>' +
         '<button type="button" class="icon-btn" data-act="rec-del" data-id="' + r.id + '" aria-label="حذف">' + ICONS.trash + '</button>' +
