@@ -45,6 +45,7 @@
   /* ---------------- state ---------------- */
 
   var state = loadState();
+  var TABS = ['add', 'log', 'analysis', 'debts'];
   var ui = {
     tab: 'add',
     logMonth: monthKey(todayISO()),
@@ -55,7 +56,7 @@
   };
 
   function loadState() {
-    var data = { version: 1, expenses: [], categories: [], createdAt: new Date().toISOString() };
+    var data = { version: 1, expenses: [], categories: [], debts: [], createdAt: new Date().toISOString() };
     var raw = null;
     try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
     if (raw) {
@@ -75,6 +76,31 @@
             };
           });
           if (Array.isArray(p.categories)) data.categories = p.categories.filter(function (c) { return c && c.name; });
+          if (Array.isArray(p.debts)) {
+            data.debts = p.debts.filter(function (d) {
+              return d && typeof d.amount === 'number' && isFinite(d.amount) && d.person;
+            }).map(function (d) {
+              return {
+                id: d.id || uid(),
+                person: String(d.person).trim(),
+                amount: Math.round(d.amount * 100) / 100,
+                date: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : todayISO(),
+                note: String(d.note || ''),
+                createdAt: d.createdAt || 0,
+                payments: (Array.isArray(d.payments) ? d.payments : []).filter(function (p) {
+                  return p && typeof p.amount === 'number' && isFinite(p.amount);
+                }).map(function (p) {
+                  return {
+                    id: p.id || uid(),
+                    amount: Math.round(p.amount * 100) / 100,
+                    date: /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : todayISO(),
+                    note: String(p.note || ''),
+                    createdAt: p.createdAt || 0
+                  };
+                })
+              };
+            });
+          }
           if (p.createdAt) data.createdAt = p.createdAt;
         }
       } catch (e) { /* corrupt store: start clean but keep the raw copy */ }
@@ -240,6 +266,7 @@
     renderCatGrid();
     renderLog();
     renderAnalysis();
+    renderDebts();
     renderTodayLine();
     renderDateLine();
     syncQuickDates();
@@ -476,11 +503,238 @@
       '<div class="card"><div class="section-title">أكبر ٥ مصاريف</div><div class="top-list">' + top + '</div></div>';
   }
 
+
+  /* ---------------- debts (فلوس عليا) ---------------- */
+
+  function debtPaid(d) {
+    var paid = (d.payments || []).reduce(function (a, p) { return a + p.amount; }, 0);
+    return Math.round(paid * 100) / 100;
+  }
+
+  function debtRemaining(d) {
+    var r = Math.round((d.amount - debtPaid(d)) * 100) / 100;
+    return r > 0 ? r : 0;
+  }
+
+  function personGroups() {
+    var map = {}, order = [];
+    (state.debts || []).forEach(function (d) {
+      if (!map[d.person]) {
+        map[d.person] = { name: d.person, debts: [], remaining: 0, paid: 0, total: 0, last: '' };
+        order.push(d.person);
+      }
+      var g = map[d.person];
+      g.debts.push(d);
+      g.total += d.amount;
+      g.paid += debtPaid(d);
+      g.remaining += debtRemaining(d);
+      var last = d.date;
+      (d.payments || []).forEach(function (p) { if (p.date > last) last = p.date; });
+      if (last > g.last) g.last = last;
+    });
+    return order.map(function (n) { return map[n]; }).sort(function (a, b) {
+      var ao = a.remaining > 0.004 ? 1 : 0, bo = b.remaining > 0.004 ? 1 : 0;
+      if (ao !== bo) return bo - ao;
+      if (Math.abs(b.remaining - a.remaining) > 0.004) return b.remaining - a.remaining;
+      return a.name < b.name ? -1 : 1;
+    });
+  }
+
+  function renderDebts() {
+    var el = $('debtsTotal');
+    if (!el) return;
+    var groups = personGroups();
+    var total = groups.reduce(function (a, g) { return a + Math.max(0, g.remaining); }, 0);
+    $('debtsTotal').textContent = fmtMoneyUnit(total);
+    $('debtsPeople').textContent = String(groups.filter(function (g) { return g.remaining > 0.004; }).length);
+
+    var wrap = $('debtList');
+    if (!groups.length) {
+      wrap.innerHTML = '<div class="empty"><span class="big">🤝</span>مفيش ديون مسجلة.<br>لو استلفت من حد، سجّلها هنا وفضل متابع المتبقي.</div>';
+      return;
+    }
+    wrap.innerHTML = groups.map(function (g) {
+      var open = g.remaining > 0.004;
+      var sub = open
+        ? 'استلفت ' + moneyHTML(g.total) + ' · دفعت ' + moneyHTML(g.paid)
+        : 'مسدد بالكامل · ' + escapeHtml(dateLabel(g.last));
+      return '<button class="debt-row" type="button" data-person="' + escapeHtml(g.name) + '">' +
+        '<span class="avatar">' + escapeHtml(g.name.slice(0, 1)) + '</span>' +
+        '<span class="txt"><span class="nm">' + escapeHtml(g.name) + '</span>' +
+        '<span class="sub">' + sub + '</span></span>' +
+        '<span class="amt' + (open ? '' : ' settled') + '">' + moneyHTML(open ? g.remaining : 0) + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function debtDateField(id, value) {
+    return '<div class="field"><label for="' + id + '">التاريخ</label>' +
+      '<input id="' + id + '" type="date" value="' + value + '">' +
+      '<p class="hint" id="' + id + 'Line">' + escapeHtml(dateLabel(value)) + '</p></div>';
+  }
+
+  function wireDateLine(id) {
+    var input = $(id), line = $(id + 'Line');
+    if (!input || !line) return;
+    input.addEventListener('change', function () {
+      var v = input.value;
+      line.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : '';
+    });
+  }
+
+  function openAddDebt(person) {
+    var names = personGroups().map(function (g) { return g.name; });
+    var list = names.map(function (n) { return '<option value="' + escapeHtml(n) + '"></option>'; }).join('');
+    openSheet('ضيف دين',
+      '<div class="field"><label for="dPerson">اسم الشخص</label>' +
+        '<input id="dPerson" type="text" list="peopleList" autocomplete="off" placeholder="مثال: أحمد" value="' + escapeHtml(person || '') + '">' +
+        '<datalist id="peopleList">' + list + '</datalist></div>' +
+      '<div class="field"><label for="dAmount">المبلغ</label>' +
+        '<input id="dAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      debtDateField('dDate', todayISO()) +
+      '<div class="field"><label for="dNote">ملاحظة <span class="muted">(اختياري)</span></label>' +
+        '<input id="dNote" type="text" placeholder="مثال: استلفت للمذاكرة"></div>' +
+      '<button class="btn-primary" id="btnSaveDebt" type="button">سجّل الدين</button>');
+    wireDateLine('dDate');
+    $('btnSaveDebt').addEventListener('click', function () {
+      var person = $('dPerson').value.trim().replace(/\s+/g, ' ');
+      var amount = parseAmount($('dAmount').value);
+      var date = $('dDate').value;
+      if (!person) { toast('اكتب اسم الشخص', true); return; }
+      if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', true); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', true); return; }
+      state.debts.push({
+        id: uid(), person: person, amount: Math.round(amount * 100) / 100,
+        date: date, note: $('dNote').value.trim(), createdAt: Date.now(), payments: []
+      });
+      if (!saveState()) return;
+      closeSheet();
+      toast('اتسجل: ' + fmtMoney(amount) + ' ج.م لـ' + person);
+      renderAll();
+      openPerson(person);
+    });
+  }
+
+  function openPerson(name) {
+    var g = personGroups().filter(function (x) { return x.name === name; })[0];
+    if (!g) return;
+    var cards = g.debts.slice().sort(function (a, b) {
+      return a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : (a.date < b.date ? 1 : -1);
+    }).map(function (d) {
+      var rem = debtRemaining(d), paid = debtPaid(d);
+      var pays = (d.payments || []).slice().sort(function (a, b) {
+        return a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : (a.date < b.date ? 1 : -1);
+      }).map(function (p) {
+        return '<div class="pay-row"><span>' + escapeHtml(dateLabel(p.date)) + (p.note ? ' · ' + escapeHtml(p.note) : '') +
+          '</span><span>' + moneyHTML(p.amount) + '</span></div>';
+      }).join('');
+      return '<div class="debt-card">' +
+        '<div class="debt-head"><div><div class="debt-amt">' + moneyHTML(d.amount) + '</div>' +
+        '<div class="debt-meta">' + escapeHtml(dateLabel(d.date)) + (d.note ? ' · ' + escapeHtml(d.note) : '') + '</div></div>' +
+        '<div class="debt-rem"><span class="k-label">متبقي</span><strong>' + moneyHTML(rem) + '</strong></div></div>' +
+        (paid > 0 ? '<div class="debt-paid">دفعت ' + moneyHTML(paid) + '</div>' : '') +
+        (pays ? '<div class="pay-list">' + pays + '</div>' : '') +
+        '<div class="debt-actions">' +
+          (rem > 0.004
+            ? '<button class="btn-ghost" type="button" data-pay="' + d.id + '">سجّل دفعة</button>' +
+              '<button class="btn-ghost" type="button" data-settle="' + d.id + '">اقفله</button>'
+            : '<span class="settled-tag">تم السداد</span>') +
+          '<button class="icon-btn small danger" type="button" data-deldebt="' + d.id + '" aria-label="حذف الدين">' +
+            '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+        '</div></div>';
+    }).join('');
+
+    openSheet('دين ' + name,
+      '<div class="card person-total"><span class="k-label">المتبقي لـ' + escapeHtml(name) + '</span>' +
+        '<strong>' + moneyHTML(Math.max(0, g.remaining)) + '</strong></div>' +
+      cards +
+      '<button class="btn-primary" id="btnAddDebtFor" type="button">+ ضيف دين جديد لـ' + escapeHtml(name) + '</button>');
+
+    $('btnAddDebtFor').addEventListener('click', function () { openAddDebt(name); });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pay]'), function (b) {
+      b.addEventListener('click', function () { openPayment(b.getAttribute('data-pay')); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-settle]'), function (b) {
+      b.addEventListener('click', function () {
+        var d = state.debts.filter(function (x) { return x.id === b.getAttribute('data-settle'); })[0];
+        if (!d) return;
+        var rem = debtRemaining(d);
+        openConfirm('تقفل الدين ده؟', 'هيتسجل سداد كامل بقيمة ' + fmtMoney(rem) + ' ج.م بتاريخ النهارده.', 'اقفله', function () {
+          d.payments.push({ id: uid(), amount: rem, date: todayISO(), note: 'سداد كامل', createdAt: Date.now() });
+          if (!saveState()) return;
+          closeSheet();
+          toast('اتقفل: ' + fmtMoney(rem) + ' ج.م');
+          renderAll();
+          openPerson(d.person);
+        });
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-deldebt]'), function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-deldebt');
+        openConfirm('حذف الدين؟', 'هيتشال هو وكل الدفعات المسجلة عليه.', 'احذف', function () {
+          state.debts = state.debts.filter(function (x) { return x.id !== id; });
+          if (!saveState()) return;
+          closeSheet();
+          toast('اتحذف');
+          renderAll();
+        }, true);
+      });
+    });
+  }
+
+  function openPayment(debtId) {
+    var d = state.debts.filter(function (x) { return x.id === debtId; })[0];
+    if (!d) return;
+    var rem = debtRemaining(d);
+    openSheet('سجّل دفعة لـ' + d.person,
+      '<p class="hint" style="margin:0 0 4px">المتبقي حالياً ' + moneyHTML(rem) + ' من أصل ' + moneyHTML(d.amount) + '</p>' +
+      '<div class="field"><label for="pAmount">المبلغ اللي دفعته</label>' +
+        '<input id="pAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      debtDateField('pDate', todayISO()) +
+      '<div class="field"><label for="pNote">ملاحظة <span class="muted">(اختياري)</span></label>' +
+        '<input id="pNote" type="text" placeholder="مثال: دفعة أولى"></div>' +
+      '<button class="btn-primary" id="btnSavePayment" type="button">سجّل الدفعة</button>' +
+      '<button class="btn-ghost" id="btnPayAll" type="button">دفعت المتبقي كله (' + fmtMoney(rem) + ' ج.م)</button>');
+    wireDateLine('pDate');
+
+    function addPayment(amount, note) {
+      if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', true); return; }
+      var date = $('pDate').value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', true); return; }
+      d.payments.push({ id: uid(), amount: Math.round(amount * 100) / 100, date: date, note: note || '', createdAt: Date.now() });
+      if (!saveState()) return;
+      closeSheet();
+      var left = debtRemaining(d);
+      toast(left > 0.004 ? 'اتسجلت الدفعة · باقي ' + fmtMoney(left) + ' ج.م' : 'اتسجلت الدفعة · الدين اتقفل');
+      renderAll();
+      openPerson(d.person);
+    }
+
+    $('btnSavePayment').addEventListener('click', function () {
+      addPayment(parseAmount($('pAmount').value), $('pNote').value.trim());
+    });
+    $('btnPayAll').addEventListener('click', function () { addPayment(rem, 'سداد كامل'); });
+  }
+
+  function exportDebtsCSV() {
+    if (!state.debts.length) { toast('مفيش ديون تتصدّر', true); return; }
+    var rows = [['الشخص', 'النوع', 'المبلغ', 'التاريخ', 'ملاحظة']];
+    state.debts.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (d) {
+      rows.push([d.person, 'دين', String(d.amount), d.date, d.note || '']);
+      (d.payments || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (p) {
+        rows.push([d.person, 'دفعة', String(p.amount), p.date, p.note || '']);
+      });
+    });
+    downloadCSV(rows, 'masareefy-debts-' + todayISO() + '.csv');
+  }
+
   /* ---------------- tabs ---------------- */
 
   function setTab(tab, skipHash) {
     ui.tab = tab;
-    ['add', 'log', 'analysis'].forEach(function (t) {
+    TABS.forEach(function (t) {
       var view = document.getElementById('view-' + t);
       if (view) view.hidden = t !== tab;
     });
@@ -611,14 +865,17 @@
       '<button class="btn-ghost" id="btnManageCats" type="button">إدارة الفئات</button>' +
       '<button class="btn-ghost" id="btnExport" type="button">تصدير كل المصاريف (CSV)</button>' +
       '<button class="btn-ghost" id="btnImport" type="button">استيراد من CSV</button>' +
+      '<button class="btn-ghost" id="btnExportDebts" type="button">تصدير الديون (CSV)</button>' +
       '<button class="btn-ghost danger" id="btnWipe" type="button">مسح كل البيانات</button>');
 
     $('btnManageCats').addEventListener('click', openCategoryManager);
     $('btnExport').addEventListener('click', exportCSV);
     $('btnImport').addEventListener('click', function () { $('importFile').click(); });
+    $('btnExportDebts').addEventListener('click', exportDebtsCSV);
     $('btnWipe').addEventListener('click', function () {
       openConfirm('مسح كل البيانات؟', 'كل المصاريف والفئات اللي ضفتها هتتمسح من المتصفح. الخطوة دي مش بترجع.', 'امسح كل حاجة', function () {
         state.expenses = [];
+        state.debts = [];
         state.categories = DEFAULT_CATEGORIES.map(function (c) { return { id: c.id, name: c.name, color: c.color, icon: c.icon, custom: false }; });
         saveState();
         closeSheet();
@@ -699,6 +956,20 @@
     return s;
   }
 
+  function downloadCSV(rows, filename) {
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('الملف اتنزّل');
+  }
+
   function exportCSV() {
     if (!state.expenses.length) { toast('مفيش بيانات تتصدّر', true); return; }
     var rows = [['التاريخ', 'المبلغ', 'الفئة', 'ملاحظة']];
@@ -707,17 +978,7 @@
     }).forEach(function (e) {
       rows.push([e.date, String(e.amount), e.category, e.note || '']);
     });
-    var csv = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'masareefy-' + todayISO() + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-    toast('الملف اتنزّل');
+    downloadCSV(rows, 'masareefy-' + todayISO() + '.csv');
   }
 
   function parseCSV(text) {
@@ -827,11 +1088,11 @@
     });
 
     var hashTab = (location.hash || '').replace('#/', '');
-    if (['add', 'log', 'analysis'].indexOf(hashTab) >= 0) ui.tab = hashTab;
+    if (TABS.indexOf(hashTab) >= 0) ui.tab = hashTab;
     setTab(ui.tab, true);
     window.addEventListener('hashchange', function () {
       var t = (location.hash || '').replace('#/', '');
-      if (['add', 'log', 'analysis'].indexOf(t) >= 0 && t !== ui.tab) setTab(t, true);
+      if (TABS.indexOf(t) >= 0 && t !== ui.tab) setTab(t, true);
     });
 
     // amount
@@ -902,6 +1163,13 @@
     $('sheetBackdrop').addEventListener('click', closeSheet);
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && !$('sheet').hidden) closeSheet();
+    });
+
+    // debts
+    $('btnAddDebt').addEventListener('click', function () { openAddDebt(''); });
+    $('debtList').addEventListener('click', function (ev) {
+      var row = ev.target.closest('[data-person]');
+      if (row) openPerson(row.getAttribute('data-person'));
     });
 
     // settings

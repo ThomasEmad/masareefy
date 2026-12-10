@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=8">
+<link rel="stylesheet" href="assets/style.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -110,6 +110,26 @@
       <div id="logList"></div>
     </section>
 
+    <!-- ============ DEBTS ============ -->
+    <section class="view" id="view-debts" aria-labelledby="debtsTitle" hidden>
+      <h2 class="sr-only" id="debtsTitle">فلوس عليا</h2>
+
+      <div class="card summary-strip">
+        <div>
+          <span class="k-label">إجمالي اللي عليك</span>
+          <strong class="k-value" id="debtsTotal">0 ج.م</strong>
+        </div>
+        <div class="k-side">
+          <span class="k-label">أشخاص</span>
+          <strong class="k-value small" id="debtsPeople">0</strong>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btnAddDebt" type="button">+ ضيف دين</button>
+
+      <div id="debtList"></div>
+    </section>
+
     <!-- ============ ANALYSIS ============ -->
     <section class="view" id="view-analysis" aria-labelledby="analysisTitle" hidden>
       <h2 class="sr-only" id="analysisTitle">تحليل المصاريف</h2>
@@ -142,6 +162,10 @@
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.5" y="11" width="3.4" height="6" rx="1.2" fill="currentColor"/><rect x="10.3" y="7" width="3.4" height="10" rx="1.2" fill="currentColor"/><rect x="15.1" y="13" width="3.4" height="4" rx="1.2" fill="currentColor"/></svg>
       <span>التحليل</span>
     </button>
+    <button type="button" data-tab="debts" class="tab">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5v-7Z" stroke="currentColor" stroke-width="1.8"/><path d="M3 10.5h18" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="14.5" r="1.4" fill="currentColor"/></svg>
+      <span>عليا</span>
+    </button>
   </nav>
 </div>
 
@@ -161,6 +185,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".csv,text/csv" hidden>
 
-<script src="assets/app.js?v=8"></script>
+<script src="assets/app.js?v=9"></script>
 </body>
 </html>
