@@ -187,7 +187,8 @@
     var p = key.split('-');
     return MONTHS[Number(p[1]) - 1] + ' ' + p[0];
   }
-  function monthShort(key) { return MONTHS[Number(key.split('-')[1]) - 1].slice(0, 4); }
+  var MONTHS_CHART = ['ينا', 'فبر', 'مار', 'أبر', 'ماي', 'يون', 'يول', 'أغس', 'سبت', 'أكت', 'نوف', 'ديس'];
+  function monthShort(key) { return MONTHS_CHART[Number(key.split('-')[1]) - 1]; }
   function daysInMonth(key) {
     var p = key.split('-');
     return new Date(Number(p[0]), Number(p[1]), 0).getDate();
@@ -207,6 +208,10 @@
   function num(x) { return '<bdi dir="ltr">' + x + '</bdi>'; }
   function money(n) { return num(fmtMoney(n)) + ' <span class="cur">ج.م</span>'; }
   function moneyPlain(n) { return num(fmtMoney(n)) + ' ج.م'; }
+  function fmtMoney0(n) {
+    return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
+  }
+  function money0(n) { return num(fmtMoney0(n)) + ' ج.م'; }
   function pct(v) { return num(Math.round(v) + '%'); }
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -615,7 +620,8 @@
       }
       return '<div class="bar-row">' +
         '<div class="bar-top"><span>' + escapeHtml(c.name) + '</span>' +
-        '<span><span class="amt">' + num(fmtMoney(c.total)) + ' ج.م</span> <span class="pc">' + pct(share) + '</span></span></div>' +
+        '<span><span class="amt">' + num(fmtMoney(c.total)) + ' ج.م</span>' +
+          (cb > 0 ? '' : ' <span class="pc">' + pct(share) + '</span>') + '</span></div>' +
         '<div class="bar-track"><div class="bar-fill ' + (cb > 0 ? cls : 'dim') + '" style="width:' +
           Math.max(2, cb > 0 ? Math.min(100, (c.total / cb) * 100) : share).toFixed(1) + '%"></div></div>' +
         line + '</div>';
@@ -623,15 +629,15 @@
 
     var projection = b.isCurrent && b.spent > 0
       ? '<div class="card"><div class="section-head" style="padding:0"><span class="eyebrow">توقع آخر الشهر</span>' +
-        '<span class="num" style="font-weight:600">' + num(fmtMoney(b.projection)) + ' ج.م</span></div>' +
-        '<p class="hint" style="margin-top:6px">لو كملت بنفس المعدل اليومي (' + num(fmtMoney(b.spent / Math.max(1, b.today))) + ' ج.م). ده توقع مش وعد.</p></div>'
+        '<span class="num" style="font-weight:600">' + money0(b.projection) + '</span></div>' +
+        '<p class="hint" style="margin-top:6px">لو كملت بنفس المعدل اليومي (' + money0(b.spent / Math.max(1, b.today)) + '). ده توقع مش وعد.</p></div>'
       : '';
 
     var needsPct = total > 0 ? (needs / total) * 100 : 0;
     var wantsPct = total > 0 ? (wants / total) * 100 : 0;
     var split = total > 0
       ? '<div class="card"><div class="section-head" style="padding:0"><span class="h-section">احتياجات مقابل رغبات</span>' +
-          '<span class="eyebrow">' + (wantsPct > 40 ? 'الرغبات واخدة نصيب كبير' : 'التوازن تمام') + '</span></div>' +
+          '<span class="eyebrow">رغباتك ' + pct(wantsPct) + ' من الشهر</span></div>' +
         '<div class="split-bar">' +
           (needsPct > 0 ? '<div class="seg needs" style="width:' + needsPct.toFixed(1) + '%"></div>' : '') +
           (wantsPct > 0 ? '<div class="seg wants" style="width:' + wantsPct.toFixed(1) + '%"></div>' : '') +
@@ -647,9 +653,9 @@
         '<div class="empty-title">مفيش بيانات في ' + monthLabel(key) + '</div>' +
         '<div class="empty-text">سجّل مصاريف الشهر وهتلاقي هنا تحليل كامل: الفئات، الميزانية، والتوقع.</div></div>'
       : '<div class="stat-grid">' +
-          '<div class="stat"><span class="eyebrow">متوسط اليوم</span><span class="stat-value">' + num(fmtMoney(b.spent / Math.max(1, b.today))) + '</span>' +
+          '<div class="stat"><span class="eyebrow">متوسط اليوم</span><span class="stat-value">' + num(fmtMoney0(b.spent / Math.max(1, b.today))) + '</span>' +
             '<span class="stat-note">على مدى ' + num(b.today) + ' يوم</span></div>' +
-          '<div class="stat"><span class="eyebrow">أكبر مصروف</span><span class="stat-value">' + num(fmtMoney(biggest.amount)) + '</span>' +
+          '<div class="stat"><span class="eyebrow">أكبر مصروف</span><span class="stat-value">' + num(fmtMoney0(biggest.amount)) + '</span>' +
             '<span class="stat-note">' + escapeHtml(biggest.category) + '</span></div>' +
         '</div>' +
         projection +
@@ -678,14 +684,9 @@
     var groups = personGroups();
     var owed = totalOwed();
     var monthly = Number(state.settings.repayMonthly) || 0;
-    var plan = '';
-    if (owed > 0 && monthly > 0) {
-      var months = Math.ceil(owed / monthly);
-      plan = '<p class="hint">لو سددت ' + num(fmtMoney(monthly)) + ' ج.م في الشهر، تخلص في ' +
-        num(months) + (months === 1 ? ' شهر' : ' شهور') + '.</p>';
-    } else if (owed > 0) {
-      plan = '<button type="button" class="link" data-act="edit-repay" style="padding:0">حدد مبلغ شهري للسداد وشوف هتخلص امتى</button>';
-    }
+    var plan = owed > 0 && monthly <= 0
+      ? '<button type="button" class="link" data-act="edit-repay" style="padding:0">حدد مبلغ شهري للسداد وشوف هتخلص امتى</button>'
+      : '';
 
     var list = groups.length
       ? '<div class="list">' + groups.map(function (g) {
@@ -708,10 +709,38 @@
         '<div><span class="eyebrow">إجمالي اللي عليك</span>' +
           '<div class="amount">' + num(fmtMoney(owed)) + ' <span class="cur" style="font-size:14px;color:var(--muted)">ج.م</span></div>' +
           plan + '</div>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-act="add-debt">' + ICONS.plus + 'دين</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="add-debt">' + ICONS.plus + 'دين جديد</button>' +
       '</div>' +
       list +
+      planCard(owed, monthly) +
       '</section>';
+  }
+
+  function planCard(owed, monthly) {
+    var paid = state.debts.reduce(function (a, d) { return a + debtPaid(d); }, 0);
+    var total = state.debts.reduce(function (a, d) { return a + d.amount; }, 0);
+    if (!state.debts.length) return '';
+    var pctPaid = total > 0 ? (paid / total) * 100 : 0;
+    var months = monthly > 0 ? Math.ceil(owed / monthly) : 0;
+    var eta = '';
+    if (owed > 0 && months > 0) {
+      var end = new Date();
+      end.setMonth(end.getMonth() + months);
+      eta = 'لو التزمت بـ' + money0(monthly) + ' في الشهر، تخلص حوالي ' + MONTHS[end.getMonth()] + ' ' + end.getFullYear() + '.';
+    } else if (owed <= 0) {
+      eta = 'مفيش ديون مفتوحة. تمام.';
+    } else {
+      eta = 'حدد مبلغ السداد الشهري عشان أحسبلك تاريخ الخلاص.';
+    }
+    return '<div class="card">' +
+      '<div class="section-head" style="padding:0"><span class="h-section">خطة السداد</span>' +
+        '<span class="eyebrow">سددت ' + pct(pctPaid) + ' من إجمالي ديونك</span></div>' +
+      '<div class="meter" style="margin-top:12px"><div class="meter-fill" style="width:' + Math.max(0, Math.min(100, pctPaid)).toFixed(1) + '%"></div></div>' +
+      '<div class="meter-legend"><span>سددت ' + money0(paid) + '</span><span>من ' + money0(total) + '</span></div>' +
+      '<p class="hint" style="margin-top:10px">' + eta + '</p>' +
+      (owed > 0 ? '<button type="button" class="btn btn-ghost btn-block" data-act="edit-repay" style="margin-top:10px">' +
+        (monthly > 0 ? 'غيّر مبلغ السداد الشهري' : 'حدد مبلغ السداد الشهري') + '</button>' : '') +
+      '</div>';
   }
 
   /* ---------------- settings ---------------- */
