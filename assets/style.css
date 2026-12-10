@@ -403,7 +403,7 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .amount-cur { font-size: 15px; font-weight: 500; color: var(--muted); }
 
 .add-screen { min-height: calc(100dvh - 190px); }
-.add-screen .save-btn { margin-top: auto; }
+.add-screen .keypad { margin-top: auto; }
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -580,6 +580,13 @@ input:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .setting-row.danger .t { color: var(--danger); }
 
 .fab-spacer { height: 64px; flex: none; }
+
+.pill-toggle {
+  height: 30px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font-size: 12px; white-space: nowrap;
+}
+.pill-toggle[aria-pressed="true"] { color: var(--accent); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.10); }
 
 /* ---------------- dock ---------------- */
 .tabbar {

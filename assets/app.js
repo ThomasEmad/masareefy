@@ -425,7 +425,7 @@
     var recent = state.expenses.slice().sort(function (a, c) {
       if (a.date === c.date) return (c.createdAt || 0) - (a.createdAt || 0);
       return a.date < c.date ? 1 : -1;
-    }).slice(0, 5);
+    }).slice(0, 4);
 
     var hero;
     if (b.budget > 0) {
@@ -907,10 +907,9 @@
       var fixed = isFixed(c.name), want = isWant(c.name);
       return '<div class="setting-row" style="padding-inline:0">' +
         '<span class="row-ico">' + iconFor(c.name) + '</span>' +
-        '<span class="row-main"><span class="row-title">' + escapeHtml(c.name) + '</span>' +
-        '<span class="row-sub">' + (fixed ? 'ثابت' : 'متغير') + ' · ' + (want ? 'رغبة' : 'احتياج') + '</span></span>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-toggle-fixed="' + escapeHtml(c.name) + '">' + (fixed ? 'متغير' : 'ثابت') + '</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-toggle-want="' + escapeHtml(c.name) + '">' + (want ? 'احتياج' : 'رغبة') + '</button>' +
+        '<span class="row-main"><span class="row-title">' + escapeHtml(c.name) + '</span></span>' +
+        '<button type="button" class="pill-toggle" data-toggle-fixed="' + escapeHtml(c.name) + '" aria-pressed="' + (fixed ? 'true' : 'false') + '">' + (fixed ? 'ثابت' : 'متغير') + '</button>' +
+        '<button type="button" class="pill-toggle" data-toggle-want="' + escapeHtml(c.name) + '" aria-pressed="' + (want ? 'true' : 'false') + '">' + (want ? 'رغبة' : 'احتياج') + '</button>' +
         (c.custom ? '<button type="button" class="icon-btn" data-del-cat="' + escapeHtml(c.name) + '" aria-label="حذف">' + ICONS.trash + '</button>' : '') +
         '</div>';
     }).join('');
@@ -1013,7 +1012,7 @@
     var names = personGroups().map(function (g) { return g.name; });
     openSheet('ضيف دين',
       '<div class="field"><label class="label" for="dPerson">اسم الشخص</label>' +
-        '<input class="input" id="dPerson" type="text" list="peopleList" autocomplete="off" placeholder="مثال: ماركو" value="' + escapeHtml(person || '') + '">' +
+        '<input class="input" id="dPerson" type="text" list="peopleList" autocomplete="off" placeholder="اكتب الاسم" value="' + escapeHtml(person || '') + '">' +
         '<datalist id="peopleList">' + names.map(function (n) { return '<option value="' + escapeHtml(n) + '"></option>'; }).join('') + '</datalist></div>' +
       '<div class="field"><label class="label" for="dAmount">المبلغ</label>' +
         '<input class="input" id="dAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
@@ -1069,7 +1068,7 @@
       '<div class="field"><label class="label" for="pNote">ملاحظة</label>' +
         '<input class="input" id="pNote" type="text" placeholder="اختياري"></div>' +
       '<button type="button" class="btn btn-primary btn-block" id="pSave">سجّل الدفعة</button>' +
-      '<button type="button" class="btn btn-ghost btn-block" id="pAll">دفعت المتبقي كله (' + num(fmtMoney(rem)) + ')</button>',
+      '<button type="button" class="btn btn-ghost btn-block" id="pAll">دفعت المتبقي كله · ' + money0(rem) + '</button>',
       function () {
         $('pAmount').focus();
         $('pSave').addEventListener('click', function () { add(parseAmount($('pAmount').value), $('pNote').value.trim()); });
