@@ -1,62 +1,75 @@
-/* ===========================================================
-   مصاريفي — personal expense tracker
-   Data lives in this browser only (localStorage). No server.
-   =========================================================== */
+/* ============================================================
+   مصاريفي — app
+   data stays in this browser (localStorage). no server.
+   ============================================================ */
 (function () {
   'use strict';
 
   var STORE_KEY = 'masareefy.v1';
-  var LAST_CAT_KEY = 'masareefy.lastcat';
+  var TABS = ['home', 'insights', 'debts'];
 
   var ICONS = {
-    home: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4V14h-5v6.5h-4A1.5 1.5 0 0 1 4 19v-8.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    food: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 10v11M17 3c-1.6 1.3-2.3 3.2-2.3 5.3 0 1.5.8 2.4 2.3 2.4V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    bus: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="13" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M4 11h16M7.5 17v2M16.5 17v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="13.5" r="1" fill="currentColor"/><circle cx="16" cy="13.5" r="1" fill="currentColor"/></svg>',
-    book: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5v-10ZM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5v-10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
-    phone: '<svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    cup: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 8h11v6.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5V8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 9.5h1.8a2.2 2.2 0 0 1 0 4.4H16M5 21h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    heart: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    send: '<svg viewBox="0 0 24 24" fill="none"><path d="M20 4 4 10.5l6 2.5 2.5 6L20 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    tag: '<svg viewBox="0 0 24 24" fill="none"><path d="M11.6 3.6H5.2A1.6 1.6 0 0 0 3.6 5.2v6.4c0 .4.2.8.5 1.1l8 8a1.6 1.6 0 0 0 2.3 0l5.5-5.5a1.6 1.6 0 0 0 0-2.3l-8-8a1.6 1.6 0 0 0-1.3-.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg>',
-    cart: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 4h2l2.2 10.4a2 2 0 0 0 2 1.6h7.3a2 2 0 0 0 2-1.6L20 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg>',
-    gift: '<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="9" width="17" height="11.5" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 13.5h17M12 9v11.5M12 9S10.5 4 8 4a2.2 2.2 0 0 0 0 5h4Zm0 0s1.5-5 4-5a2.2 2.2 0 0 1 0 5h-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
-    tools: '<svg viewBox="0 0 24 24" fill="none"><path d="M14.5 4a4.5 4.5 0 0 0-4 6.6L4 17l3 3 6.4-6.5A4.5 4.5 0 0 0 19.9 9l-2.8 2.8-2.4-2.4L17.5 6.6A4.5 4.5 0 0 0 14.5 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
-    book2: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h11A2.5 2.5 0 0 1 18.5 7v13H7.5A2.5 2.5 0 0 1 5 17.5v-13Z" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 8.5h6M8.5 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
-    gym: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    home: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4h-3.9v-6h-5.4v6H5.4A1.4 1.4 0 0 1 4 19v-8.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+    food: '<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3v6.5a2.4 2.4 0 0 0 4.8 0V3M8.9 9.5V21M17 3c-1.5 1.2-2.2 3-2.2 5 0 1.4.8 2.3 2.2 2.3V21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    bus: '<svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="4.5" width="15" height="12.5" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 11h15M8 17v2.5M16 17v2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8.5" cy="13.8" r="1" fill="currentColor"/><circle cx="15.5" cy="13.8" r="1" fill="currentColor"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 6A1.5 1.5 0 0 1 6 4.5h3.5a2 2 0 0 1 2 2v12.5a2 2 0 0 0-2-2H6A1.5 1.5 0 0 1 4.5 15.5V6ZM19.5 6A1.5 1.5 0 0 0 18 4.5h-3.5a2 2 0 0 0-2 2v12.5a2 2 0 0 1 2-2H18a1.5 1.5 0 0 0 1.5-1.5V6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none"><rect x="7.5" y="2.5" width="9" height="19" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M10.8 18.6h2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    cup: '<svg viewBox="0 0 24 24" fill="none"><path d="M5.5 8h10.5v6.2A4.3 4.3 0 0 1 11.7 18.5h-1.9A4.3 4.3 0 0 1 5.5 14.2V8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9.6h1.6a2 2 0 0 1 0 4H16M5 21h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 19.6s-6.8-4.1-6.8-8.7a3.9 3.9 0 0 1 6.8-2.5 3.9 3.9 0 0 1 6.8 2.5c0 4.6-6.8 8.7-6.8 8.7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none"><path d="M20 4 4 10.4l6 2.5 2.4 6L20 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none"><path d="M11.5 3.7H5.4A1.7 1.7 0 0 0 3.7 5.4v6.1c0 .4.2.9.5 1.2l7.9 7.9a1.7 1.7 0 0 0 2.4 0l5.4-5.4a1.7 1.7 0 0 0 0-2.4l-7.9-7.9a1.7 1.7 0 0 0-1.5-.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none"><path d="M3.6 8.6A2.6 2.6 0 0 1 6.2 6h11.6a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-2.6 2.6H6.2a2.6 2.6 0 0 1-2.6-2.6V8.6Z" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 10.8h16.8" stroke="currentColor" stroke-width="1.7"/><circle cx="16.6" cy="14.6" r="1.3" fill="currentColor"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 19.2h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="12" width="3.2" height="5.2" rx="1.1" fill="currentColor"/><rect x="10.4" y="7.6" width="3.2" height="9.6" rx="1.1" fill="currentColor"/><rect x="15.6" y="10.2" width="3.2" height="7" rx="1.1" fill="currentColor"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5v2M12 18.5v2M4.6 7.8l1.7 1M17.7 15.2l1.7 1M4.6 16.2l1.7-1M17.7 8.8l1.7-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 4.5h9L19 8.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-13A1.5 1.5 0 0 1 6.5 4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none"><path d="m5.5 12.5 4.2 4.2 8.8-9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
-  var PALETTE = ['#60a5fa', '#f59e0b', '#34d399', '#a78bfa', '#38bdf8', '#f472b6', '#f87171', '#fbbf24', '#94a3b8', '#22d3ee', '#c084fc', '#fb923c'];
+  var PALETTE = ['#34d399', '#60a5fa', '#a78bfa', '#f472b6', '#fbbf24', '#f87171'];
 
   var DEFAULT_CATEGORIES = [
-    { id: 'housing',   name: 'سكن',            color: '#60a5fa', icon: 'home'  },
-    { id: 'food',      name: 'أكل',            color: '#f59e0b', icon: 'food'  },
-    { id: 'transport', name: 'مواصلات',         color: '#34d399', icon: 'bus'   },
-    { id: 'study',     name: 'دراسة',           color: '#a78bfa', icon: 'book'  },
-    { id: 'phone',     name: 'موبايل ونت',       color: '#38bdf8', icon: 'phone' },
-    { id: 'outing',    name: 'خروجات',          color: '#f472b6', icon: 'cup'   },
-    { id: 'health',    name: 'صحة',             color: '#f87171', icon: 'heart' },
-    { id: 'home',      name: 'تحويلات للبيت',    color: '#fbbf24', icon: 'send'  },
-    { id: 'other',     name: 'تانية',           color: '#94a3b8', icon: 'tag'   }
+    { name: 'سكن', icon: 'home' },
+    { name: 'أكل', icon: 'food' },
+    { name: 'مواصلات', icon: 'bus' },
+    { name: 'دراسة', icon: 'book' },
+    { name: 'موبايل ونت', icon: 'phone' },
+    { name: 'خروجات', icon: 'cup' },
+    { name: 'صحة', icon: 'heart' },
+    { name: 'تحويلات للبيت', icon: 'send' },
+    { name: 'تانية', icon: 'tag' }
   ];
 
-  var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  var DAYS_AR = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   /* ---------------- state ---------------- */
 
   var state = loadState();
-  var TABS = ['add', 'log', 'analysis', 'debts'];
   var ui = {
-    tab: 'add',
+    screen: 'home',
+    addCat: null,
+    addAmount: '',
+    addDate: todayISO(),
+    addNote: '',
     logMonth: monthKey(todayISO()),
-    analysisMonth: monthKey(todayISO()),
+    insMonth: monthKey(todayISO()),
     search: '',
-    selectedCat: null,
-    editingId: null
+    person: null
   };
 
   function loadState() {
-    var data = { version: 1, expenses: [], categories: [], debts: [], createdAt: new Date().toISOString() };
+    var data = {
+      version: 2,
+      expenses: [],
+      categories: [],
+      debts: [],
+      settings: { budget: 0, catBudgets: {} },
+      createdAt: new Date().toISOString()
+    };
     var raw = null;
     try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
     if (raw) {
@@ -64,7 +77,8 @@
         var p = JSON.parse(raw);
         if (p && Array.isArray(p.expenses)) {
           data.expenses = p.expenses.filter(function (e) {
-            return e && typeof e.amount === 'number' && isFinite(e.amount) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
+            return e && typeof e.amount === 'number' && isFinite(e.amount) &&
+              typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
           }).map(function (e) {
             return {
               id: e.id || uid(),
@@ -75,10 +89,14 @@
               createdAt: e.createdAt || 0
             };
           });
-          if (Array.isArray(p.categories)) data.categories = p.categories.filter(function (c) { return c && c.name; });
+          if (Array.isArray(p.categories)) {
+            data.categories = p.categories.filter(function (c) { return c && c.name; }).map(function (c) {
+              return { name: c.name, icon: c.icon || 'tag', custom: !!c.custom };
+            });
+          }
           if (Array.isArray(p.debts)) {
             data.debts = p.debts.filter(function (d) {
-              return d && typeof d.amount === 'number' && isFinite(d.amount) && d.person;
+              return d && d.person && typeof d.amount === 'number' && isFinite(d.amount);
             }).map(function (d) {
               return {
                 id: d.id || uid(),
@@ -87,32 +105,42 @@
                 date: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : todayISO(),
                 note: String(d.note || ''),
                 createdAt: d.createdAt || 0,
-                payments: (Array.isArray(d.payments) ? d.payments : []).filter(function (p) {
-                  return p && typeof p.amount === 'number' && isFinite(p.amount);
-                }).map(function (p) {
+                payments: (Array.isArray(d.payments) ? d.payments : []).filter(function (x) {
+                  return x && typeof x.amount === 'number' && isFinite(x.amount);
+                }).map(function (x) {
                   return {
-                    id: p.id || uid(),
-                    amount: Math.round(p.amount * 100) / 100,
-                    date: /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : todayISO(),
-                    note: String(p.note || ''),
-                    createdAt: p.createdAt || 0
+                    id: x.id || uid(),
+                    amount: Math.round(x.amount * 100) / 100,
+                    date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayISO(),
+                    note: String(x.note || ''),
+                    createdAt: x.createdAt || 0
                   };
                 })
               };
             });
           }
+          if (p.settings && typeof p.settings === 'object') {
+            data.settings.budget = Number(p.settings.budget) || 0;
+            if (p.settings.catBudgets && typeof p.settings.catBudgets === 'object') {
+              Object.keys(p.settings.catBudgets).forEach(function (k) {
+                var v = Number(p.settings.catBudgets[k]);
+                if (v > 0) data.settings.catBudgets[k] = v;
+              });
+            }
+          }
           if (p.createdAt) data.createdAt = p.createdAt;
         }
-      } catch (e) { /* corrupt store: start clean but keep the raw copy */ }
+      } catch (e) { /* corrupt payload: start clean, keep the key */ }
     }
+
     var have = {};
     data.categories.forEach(function (c) { have[c.name] = true; });
     DEFAULT_CATEGORIES.forEach(function (c) {
-      if (!have[c.name]) { data.categories.push({ id: c.id, name: c.name, color: c.color, icon: c.icon, custom: false }); }
+      if (!have[c.name]) data.categories.push({ name: c.name, icon: c.icon, custom: false });
     });
     data.expenses.forEach(function (e) {
       if (!data.categories.some(function (c) { return c.name === e.category; })) {
-        data.categories.push({ id: uid(), name: e.category, color: PALETTE[data.categories.length % PALETTE.length], icon: 'tag', custom: true });
+        data.categories.push({ name: e.category, icon: 'tag', custom: true });
       }
     });
     return data;
@@ -123,99 +151,73 @@
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
       return true;
     } catch (e) {
-      toast('المتصفح مش قادر يحفظ البيانات. جرّب تصدّر نسخة احتياطية.', true);
+      toast('المتصفح مش قادر يحفظ. جرّب تصدّر نسخة احتياطية.', null, true);
       return false;
     }
   }
 
   /* ---------------- helpers ---------------- */
 
-  function uid() {
-    return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  }
-
+  function uid() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
   function todayISO() {
     var d = new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
-
   function isoAddDays(iso, days) {
     var p = iso.split('-');
     var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
     d.setDate(d.getDate() + days);
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
-
   function monthKey(iso) { return iso.slice(0, 7); }
-
   function shiftMonth(key, delta) {
     var p = key.split('-');
     var d = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
     return d.getFullYear() + '-' + pad(d.getMonth() + 1);
   }
-
   function monthLabel(key) {
     var p = key.split('-');
-    return MONTHS_AR[Number(p[1]) - 1] + ' ' + p[0];
+    return MONTHS[Number(p[1]) - 1] + ' ' + p[0];
   }
-
+  function monthShort(key) { return MONTHS[Number(key.split('-')[1]) - 1].slice(0, 4); }
   function daysInMonth(key) {
     var p = key.split('-');
     return new Date(Number(p[0]), Number(p[1]), 0).getDate();
   }
-
   function dateLabel(iso) {
     var p = iso.split('-');
     var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-    var label = DAYS_AR[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_AR[d.getMonth()];
-    if (iso === todayISO()) label = 'النهارده · ' + label;
-    else if (iso === isoAddDays(todayISO(), -1)) label = 'امبارح · ' + label;
-    return label;
+    var base = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    if (iso === todayISO()) return 'النهارده · ' + base;
+    if (iso === isoAddDays(todayISO(), -1)) return 'امبارح · ' + base;
+    return base;
   }
-
   function fmtMoney(n) {
     var v = Math.round((Number(n) || 0) * 100) / 100;
     return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(v);
   }
-
-  function fmtMoneyUnit(n) { return fmtMoney(n) + ' ج.م'; }
-
-  /* keep digits, signs and % in one LTR island so RTL text doesn't reorder them */
   function num(x) { return '<bdi dir="ltr">' + x + '</bdi>'; }
-  function moneyHTML(n) { return num(fmtMoney(n)) + ' ج.م'; }
-  function pctHTML(v) { return num(v + '%'); }
-
+  function money(n) { return num(fmtMoney(n)) + ' <span class="cur">ج.م</span>'; }
+  function moneyPlain(n) { return num(fmtMoney(n)) + ' ج.م'; }
+  function pct(v) { return num(Math.round(v) + '%'); }
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-
-  function hexToRgba(hex, alpha) {
-    var h = String(hex || '#94a3b8').replace('#', '');
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    var num = parseInt(h, 16);
-    if (isNaN(num)) return 'rgba(148,163,184,' + alpha + ')';
-    return 'rgba(' + ((num >> 16) & 255) + ',' + ((num >> 8) & 255) + ',' + (num & 255) + ',' + alpha + ')';
-  }
-
   function getCat(name) {
     for (var i = 0; i < state.categories.length; i++) {
       if (state.categories[i].name === name) return state.categories[i];
     }
-    return { name: name, color: '#94a3b8', icon: 'tag', custom: true };
+    return { name: name, icon: 'tag', custom: true };
   }
-
-  function iconFor(cat) { return ICONS[cat.icon] || ICONS.tag; }
-
+  function iconFor(name) { return ICONS[getCat(name).icon] || ICONS.tag; }
   function parseAmount(value) {
     if (value == null) return NaN;
     var s = String(value)
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
-      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
       .replace(/٫/g, '.')
       .replace(/,/g, '')
       .replace(/\s/g, '')
@@ -226,299 +228,29 @@
     var n = Number(s);
     return isFinite(n) ? n : NaN;
   }
-
   function expensesOfMonth(key) {
     return state.expenses.filter(function (e) { return e.date.slice(0, 7) === key; });
   }
-
-  function sum(list) {
-    return list.reduce(function (a, e) { return a + e.amount; }, 0);
-  }
-
+  function sum(list) { return list.reduce(function (a, e) { return a + e.amount; }, 0); }
   function byCategory(list) {
     var map = {};
     list.forEach(function (e) {
-      if (!map[e.category]) map[e.category] = 0;
-      map[e.category] += e.amount;
+      map[e.category] = (map[e.category] || 0) + e.amount;
     });
     return Object.keys(map).map(function (name) {
-      return { name: name, total: Math.round(map[name] * 100) / 100, cat: getCat(name) };
+      return { name: name, total: Math.round(map[name] * 100) / 100 };
     }).sort(function (a, b) { return b.total - a.total; });
   }
-
-  /* ---------------- toast ---------------- */
-
-  var toastTimer = null;
-  function toast(msg, isError) {
-    var el = document.getElementById('toast');
-    el.textContent = msg;
-    el.className = 'toast show' + (isError ? ' err' : '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.className = 'toast'; }, isError ? 3800 : 2200);
-  }
-
-  /* ---------------- rendering ---------------- */
-
-  var $ = function (id) { return document.getElementById(id); };
-
-  function renderAll() {
-    renderTopSub();
-    renderCatGrid();
-    renderLog();
-    renderAnalysis();
-    renderDebts();
-    renderTodayLine();
-    renderDateLine();
-    syncQuickDates();
-    var saveBtn = $('btnSave');
-    if (saveBtn) saveBtn.disabled = !(parseAmount($('amount').value) > 0);
-  }
-
-  function renderTopSub() {
-    var key = monthKey(todayISO());
-    var list = expensesOfMonth(key);
-    var el = $('topSub');
-    if (!list.length) { el.textContent = 'كل قرش في مكانه'; return; }
-    el.textContent = monthLabel(key) + ' · ' + fmtMoneyUnit(sum(list));
-  }
-
-  function renderCatGrid() {
-    var grid = $('catGrid');
-    if (!ui.selectedCat || !state.categories.some(function (c) { return c.name === ui.selectedCat; })) {
-      var last = null;
-      try { last = localStorage.getItem(LAST_CAT_KEY); } catch (e) { last = null; }
-      if (last && state.categories.some(function (c) { return c.name === last; })) ui.selectedCat = last;
-      else ui.selectedCat = state.categories[0] ? state.categories[0].name : null;
-    }
-    grid.innerHTML = state.categories.map(function (c) {
-      var on = c.name === ui.selectedCat;
-      return '<button type="button" class="cat" role="button" aria-pressed="' + (on ? 'true' : 'false') + '" data-cat="' + escapeHtml(c.name) + '">' +
-        '<span class="ico" style="background:' + hexToRgba(c.color, .14) + ';color:' + c.color + '">' + iconFor(c) + '</span>' +
-        '<span class="nm">' + escapeHtml(c.name) + '</span>' +
-        '</button>';
-    }).join('');
-  }
-
-  function renderDateLine() {
-    var el = $('dateLine');
-    if (!el) return;
-    var v = $('date').value;
-    el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : '';
-  }
-
-  function syncQuickDates() {
-    var today = todayISO();
-    var cur = $('date').value;
-    Array.prototype.forEach.call(document.querySelectorAll('#quickDates button'), function (b) {
-      b.setAttribute('aria-pressed', cur === isoAddDays(today, Number(b.getAttribute('data-offset'))) ? 'true' : 'false');
-    });
-  }
-
-  function renderTodayLine() {
-    var today = todayISO();
-    var list = state.expenses.filter(function (e) { return e.date === today; });
-    var el = $('todayLine');
-    if (!list.length) { el.textContent = 'لسه مسجلتش حاجة النهارده'; return; }
-    el.textContent = 'النهارده: ' + fmtMoneyUnit(sum(list)) + ' في ' + list.length + ' مصروف';
-  }
-
-  function renderLog() {
-    var key = ui.logMonth;
-    $('logMonthLabel').textContent = monthLabel(key);
-    var list = expensesOfMonth(key).slice();
-    if (ui.search.trim()) {
-      var q = ui.search.trim().toLowerCase();
-      list = list.filter(function (e) {
-        return (e.note || '').toLowerCase().indexOf(q) >= 0 || e.category.toLowerCase().indexOf(q) >= 0;
-      });
-    }
-    list.sort(function (a, b) {
-      if (a.date === b.date) return (b.createdAt || 0) - (a.createdAt || 0);
-      return a.date < b.date ? 1 : -1;
-    });
-
-    $('logTotal').textContent = fmtMoneyUnit(sum(expensesOfMonth(key)));
-    $('logCount').textContent = String(expensesOfMonth(key).length);
-
-    var wrap = $('logList');
-    if (!list.length) {
-      wrap.innerHTML = '<div class="empty"><span class="big">🧾</span>' +
-        (ui.search.trim() ? 'مفيش نتائج للبحث ده.' : 'مفيش مصاريف في الشهر ده.<br>ابدأ من تاب «إضافة».') + '</div>';
-      return;
-    }
-
-    var groups = [];
-    var byDate = {};
-    list.forEach(function (e) {
-      if (!byDate[e.date]) { byDate[e.date] = []; groups.push(e.date); }
-      byDate[e.date].push(e);
-    });
-
-    wrap.innerHTML = groups.map(function (date) {
-      var items = byDate[date];
-      var dayTotal = sum(items);
-      return '<div class="day-group">' +
-        '<div class="day-head"><span>' + escapeHtml(dateLabel(date)) + '</span><strong>' + moneyHTML(dayTotal) + '</strong></div>' +
-        '<div class="items">' + items.map(function (e) {
-          var c = getCat(e.category);
-          return '<button type="button" class="item" data-edit="' + escapeHtml(e.id) + '">' +
-            '<span class="ico" style="background:' + hexToRgba(c.color, .14) + ';color:' + c.color + '">' + iconFor(c) + '</span>' +
-            '<span class="txt"><span class="cat-name">' + escapeHtml(e.category) + '</span>' +
-            (e.note ? '<span class="note">' + escapeHtml(e.note) + '</span>' : '') + '</span>' +
-            '<span class="amt">' + num(fmtMoney(e.amount)) + '</span>' +
-            '</button>';
-        }).join('') + '</div></div>';
-    }).join('');
-  }
-
-  function donutSVG(segments, size) {
-    var stroke = 20;
-    var r = (size - stroke) / 2;
-    var c = 2 * Math.PI * r;
-    var offset = 0;
-    var circles = segments.map(function (s) {
-      var len = (s.pct / 100) * c;
-      var el = '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + s.color +
-        '" stroke-width="' + stroke + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (c - len).toFixed(2) +
-        '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"></circle>';
-      offset += len;
-      return el;
-    }).join('');
-    return '<svg class="donut" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="توزيع المصاريف على الفئات">' +
-      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#1d2836" stroke-width="' + stroke + '"></circle>' +
-      circles + '</svg>';
-  }
-
-  function renderAnalysis() {
-    var key = ui.analysisMonth;
-    var prevKey = shiftMonth(key, -1);
-    $('analysisMonthLabel').textContent = monthLabel(key);
-
-    var list = expensesOfMonth(key);
-    var prev = expensesOfMonth(prevKey);
-    var body = $('analysisBody');
-
-    if (!list.length) {
-      body.innerHTML = '<div class="empty"><span class="big">📊</span>مفيش بيانات في ' + escapeHtml(monthLabel(key)) + '.<br>سجّل مصاريفك وارجع هنا تشوف فلوسك راحت فين.</div>';
-      return;
-    }
-
-    var total = sum(list);
-    var prevTotal = sum(prev);
-    var cats = byCategory(list);
-    var biggest = cats[0];
-    var days = daysInMonth(key);
-    var perDay = total / days;
-    var maxExpense = list.slice().sort(function (a, b) { return b.amount - a.amount; })[0];
-
-    // month-over-month
-    var deltaHtml = '';
-    if (prevTotal > 0) {
-      var diff = total - prevTotal;
-      var pct = Math.round((diff / prevTotal) * 100);
-      var cls = diff > 0 ? 'delta-up' : (diff < 0 ? 'delta-down' : 'delta-flat');
-      var arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '=');
-      deltaHtml = '<div class="kpi wide">' +
-        '<span class="k-label">مقارنة بـ ' + escapeHtml(monthLabel(prevKey)) + '</span>' +
-        '<div class="val ' + cls + '">' + arrow + ' ' + num((diff > 0 ? '+' : '') + fmtMoney(diff)) + ' ج.م ' + num('(' + (pct > 0 ? '+' : '') + pct + '%)') + '</div>' +
-        '<div class="sub">الشهر اللي فات: ' + moneyHTML(prevTotal) + '</div>' +
-        '</div>';
-    } else {
-      deltaHtml = '<div class="kpi wide">' +
-        '<span class="k-label">مقارنة بـ ' + escapeHtml(monthLabel(prevKey)) + '</span>' +
-        '<div class="val delta-flat">مفيش بيانات للشهر اللي فات</div>' +
-        '<div class="sub">أول شهر بتسجل فيه</div>' +
-        '</div>';
-    }
-
-    var segments = cats.map(function (c) {
-      return { name: c.name, total: c.total, color: c.cat.color, pct: (c.total / total) * 100 };
-    });
-
-    var legend = segments.slice(0, 6).map(function (s) {
-      return '<div class="legend-row"><span class="dot" style="background:' + s.color + '"></span>' +
-        '<span class="nm">' + escapeHtml(s.name) + '</span><span class="pc">' + pctHTML(Math.round(s.pct)) + '</span></div>';
-    }).join('');
-    if (segments.length > 6) {
-      legend += '<div class="legend-row"><span class="dot" style="background:#2b3746"></span><span class="nm muted">باقي الفئات</span>' +
-        '<span class="pc">' + pctHTML(Math.round(segments.slice(6).reduce(function (a, s) { return a + s.pct; }, 0))) + '</span></div>';
-    }
-
-    var bars = segments.map(function (s) {
-      return '<div class="bar-row">' +
-        '<div class="bar-top"><span>' + escapeHtml(s.name) + '</span>' +
-        '<span><span class="amt">' + moneyHTML(s.total) + '</span> <span class="pc">' + pctHTML(Math.round(s.pct)) + '</span></span></div>' +
-        '<div class="bar"><span style="width:' + Math.max(2, s.pct).toFixed(1) + '%;background:' + s.color + '"></span></div>' +
-        '</div>';
-    }).join('');
-
-    var top = list.slice().sort(function (a, b) { return b.amount - a.amount; }).slice(0, 5).map(function (e, i) {
-      var c = getCat(e.category);
-      return '<div class="top-row"><span class="rank">' + (i + 1) + '</span>' +
-        '<span class="txt"><span class="cat-name">' + escapeHtml(e.category) + '</span>' +
-        (e.note ? ' <span class="muted" style="font-size:11px">· ' + escapeHtml(e.note) + '</span>' : '') +
-        '<div class="date">' + escapeHtml(dateLabel(e.date)) + '</div></span>' +
-        '<span class="amt">' + moneyHTML(e.amount) + '</span></div>';
-    }).join('');
-
-    // per-category change vs previous month
-    var prevCats = {};
-    byCategory(prev).forEach(function (c) { prevCats[c.name] = c.total; });
-    var changes = cats.map(function (c) {
-      var before = prevCats[c.name] || 0;
-      return { name: c.name, cat: c.cat, now: c.total, before: before, diff: c.total - before };
-    }).filter(function (c) { return c.before > 0 || c.now > 0; })
-      .sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); })
-      .slice(0, 6);
-
-    var changeRows = changes.map(function (c) {
-      var cls = c.diff > 0 ? 'delta-up' : (c.diff < 0 ? 'delta-down' : 'delta-flat');
-      var txt;
-      if (c.before <= 0) txt = 'جديد الشهر ده: ' + moneyHTML(c.now);
-      else if (c.diff === 0) txt = 'زي ما هو';
-      else txt = num((c.diff > 0 ? '+' : '') + fmtMoney(c.diff)) + ' ج.م';
-      return '<div class="legend-row" style="justify-content:space-between">' +
-        '<span class="dot" style="background:' + c.cat.color + '"></span>' +
-        '<span class="nm">' + escapeHtml(c.name) + '</span>' +
-        '<span class="' + cls + '" style="font-size:12px;font-weight:700">' + txt + '</span></div>';
-    }).join('');
-
-    body.innerHTML =
-      '<div class="kpi-grid">' +
-        '<div class="kpi wide"><span class="k-label">إجمالي ' + escapeHtml(monthLabel(key)) + '</span>' +
-          '<div class="val">' + moneyHTML(total) + '</div>' +
-          '<div class="sub">' + num(list.length) + ' مصروف · متوسط ' + moneyHTML(perDay) + ' في اليوم</div></div>' +
-        deltaHtml +
-        '<div class="kpi"><span class="k-label">أكبر فئة</span><div class="val">' + escapeHtml(biggest.name) + '</div>' +
-          '<div class="sub">' + moneyHTML(biggest.total) + ' · ' + pctHTML(Math.round((biggest.total / total) * 100)) + ' من الشهر</div></div>' +
-        '<div class="kpi"><span class="k-label">أكبر مصروف واحد</span><div class="val">' + moneyHTML(maxExpense.amount) + '</div>' +
-          '<div class="sub">' + escapeHtml(maxExpense.category) + ' · ' + escapeHtml(dateLabel(maxExpense.date)) + '</div></div>' +
-      '</div>' +
-      '<div class="card"><div class="section-title">فلوسك راحت فين</div>' +
-        '<div class="donut-wrap"><div class="donut-center">' + donutSVG(segments, 132) +
-        '<div class="c-in"><span>الشهر</span><strong>' + num(fmtMoney(total)) + '</strong></div></div>' +
-        '<div class="legend">' + legend + '</div></div></div>' +
-      '<div class="card"><div class="section-title">الفئات بالتفصيل</div><div class="bars">' + bars + '</div></div>' +
-      (changeRows ? '<div class="card"><div class="section-title">التغيير عن الشهر اللي فات</div><div class="legend">' + changeRows + '</div></div>' : '') +
-      '<div class="card"><div class="section-title">أكبر ٥ مصاريف</div><div class="top-list">' + top + '</div></div>';
-  }
-
-
-  /* ---------------- debts (فلوس عليا) ---------------- */
-
   function debtPaid(d) {
-    var paid = (d.payments || []).reduce(function (a, p) { return a + p.amount; }, 0);
-    return Math.round(paid * 100) / 100;
+    return Math.round((d.payments || []).reduce(function (a, p) { return a + p.amount; }, 0) * 100) / 100;
   }
-
   function debtRemaining(d) {
     var r = Math.round((d.amount - debtPaid(d)) * 100) / 100;
     return r > 0 ? r : 0;
   }
-
   function personGroups() {
     var map = {}, order = [];
-    (state.debts || []).forEach(function (d) {
+    state.debts.forEach(function (d) {
       if (!map[d.person]) {
         map[d.person] = { name: d.person, debts: [], remaining: 0, paid: 0, total: 0, last: '' };
         order.push(d.person);
@@ -535,425 +267,780 @@
     return order.map(function (n) { return map[n]; }).sort(function (a, b) {
       var ao = a.remaining > 0.004 ? 1 : 0, bo = b.remaining > 0.004 ? 1 : 0;
       if (ao !== bo) return bo - ao;
-      if (Math.abs(b.remaining - a.remaining) > 0.004) return b.remaining - a.remaining;
-      return a.name < b.name ? -1 : 1;
+      return b.remaining - a.remaining;
     });
   }
+  function totalOwed() {
+    return Math.round(state.debts.reduce(function (a, d) { return a + debtRemaining(d); }, 0) * 100) / 100;
+  }
+  var $ = function (id) { return document.getElementById(id); };
 
-  function renderDebts() {
-    var el = $('debtsTotal');
-    if (!el) return;
-    var groups = personGroups();
-    var total = groups.reduce(function (a, g) { return a + Math.max(0, g.remaining); }, 0);
-    $('debtsTotal').textContent = fmtMoneyUnit(total);
-    $('debtsPeople').textContent = String(groups.filter(function (g) { return g.remaining > 0.004; }).length);
+  /* ---------------- toast ---------------- */
 
-    var wrap = $('debtList');
-    if (!groups.length) {
-      wrap.innerHTML = '<div class="empty"><span class="big">🤝</span>مفيش ديون مسجلة.<br>لو استلفت من حد، سجّلها هنا وفضل متابع المتبقي.</div>';
-      return;
+  var toastTimer = null, undoFn = null;
+
+  function toast(msg, actionLabel, isError, action) {
+    var el = $('toast');
+    $('toastText').textContent = msg;
+    var btn = $('toastAction');
+    undoFn = null;
+    if (actionLabel && action) {
+      btn.hidden = false;
+      btn.textContent = actionLabel;
+      undoFn = action;
+    } else {
+      btn.hidden = true;
     }
-    wrap.innerHTML = groups.map(function (g) {
-      var open = g.remaining > 0.004;
-      var sub = open
-        ? 'استلفت ' + moneyHTML(g.total) + ' · دفعت ' + moneyHTML(g.paid)
-        : 'مسدد بالكامل · ' + escapeHtml(dateLabel(g.last));
-      return '<button class="debt-row" type="button" data-person="' + escapeHtml(g.name) + '">' +
-        '<span class="avatar">' + escapeHtml(g.name.slice(0, 1)) + '</span>' +
-        '<span class="txt"><span class="nm">' + escapeHtml(g.name) + '</span>' +
-        '<span class="sub">' + sub + '</span></span>' +
-        '<span class="amt' + (open ? '' : ' settled') + '">' + moneyHTML(open ? g.remaining : 0) + '</span>' +
-        '</button>';
-    }).join('');
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+      undoFn = null;
+    }, actionLabel ? 6000 : 2400);
+    el.style.borderColor = isError ? 'rgba(239,115,107,.4)' : 'var(--line)';
+    $('toastText').style.color = isError ? 'var(--danger)' : 'var(--text)';
   }
 
-  function debtDateField(id, value) {
-    return '<div class="field"><label for="' + id + '">التاريخ</label>' +
-      '<input id="' + id + '" type="date" value="' + value + '">' +
-      '<p class="hint" id="' + id + 'Line">' + escapeHtml(dateLabel(value)) + '</p></div>';
+  /* ---------------- sheet ---------------- */
+
+  var sheetReturnFocus = null;
+
+  function openSheet(title, html, onMount) {
+    sheetReturnFocus = document.activeElement;
+    $('sheetTitle').textContent = title;
+    $('sheetBody').innerHTML = html;
+    $('scrim').hidden = false;
+    $('sheet').hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (onMount) onMount();
   }
 
-  function wireDateLine(id) {
-    var input = $(id), line = $(id + 'Line');
-    if (!input || !line) return;
-    input.addEventListener('change', function () {
-      var v = input.value;
-      line.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : '';
+  function closeSheet() {
+    $('scrim').hidden = true;
+    $('sheet').hidden = true;
+    document.body.style.overflow = '';
+    if (sheetReturnFocus && sheetReturnFocus.focus) {
+      try { sheetReturnFocus.focus(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /* ---------------- router ---------------- */
+
+  function navigate(screen, opts) {
+    ui.screen = screen;
+    if (opts && opts.person !== undefined) ui.person = opts.person;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function render() {
+    renderAppbar();
+    var host = $('screens');
+    var html = '';
+    if (ui.screen === 'home') html = screenHome();
+    else if (ui.screen === 'log') html = screenLog();
+    else if (ui.screen === 'add') html = screenAdd();
+    else if (ui.screen === 'insights') html = screenInsights();
+    else if (ui.screen === 'debts') html = screenDebts();
+    else if (ui.screen === 'settings') html = screenSettings();
+    host.innerHTML = html;
+    var onTab = TABS.indexOf(ui.screen) >= 0;
+    $('tabbar').style.display = onTab ? 'flex' : 'none';
+    $('fab').style.display = onTab ? 'grid' : 'none';
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-tab') === ui.screen ? 'true' : 'false');
     });
   }
 
-  function openAddDebt(person) {
-    var names = personGroups().map(function (g) { return g.name; });
-    var list = names.map(function (n) { return '<option value="' + escapeHtml(n) + '"></option>'; }).join('');
-    openSheet('ضيف دين',
-      '<div class="field"><label for="dPerson">اسم الشخص</label>' +
-        '<input id="dPerson" type="text" list="peopleList" autocomplete="off" placeholder="مثال: أحمد" value="' + escapeHtml(person || '') + '">' +
-        '<datalist id="peopleList">' + list + '</datalist></div>' +
-      '<div class="field"><label for="dAmount">المبلغ</label>' +
-        '<input id="dAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
-      debtDateField('dDate', todayISO()) +
-      '<div class="field"><label for="dNote">ملاحظة <span class="muted">(اختياري)</span></label>' +
-        '<input id="dNote" type="text" placeholder="مثال: استلفت للمذاكرة"></div>' +
-      '<button class="btn-primary" id="btnSaveDebt" type="button">سجّل الدين</button>');
-    wireDateLine('dDate');
-    $('btnSaveDebt').addEventListener('click', function () {
-      var person = $('dPerson').value.trim().replace(/\s+/g, ' ');
-      var amount = parseAmount($('dAmount').value);
-      var date = $('dDate').value;
-      if (!person) { toast('اكتب اسم الشخص', true); return; }
-      if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', true); return; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', true); return; }
-      state.debts.push({
-        id: uid(), person: person, amount: Math.round(amount * 100) / 100,
-        date: date, note: $('dNote').value.trim(), createdAt: Date.now(), payments: []
+  function renderAppbar() {
+    var start = '', end = '', title = '';
+    if (ui.screen === 'home') {
+      title = 'مصاريفي';
+      end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
+    } else if (ui.screen === 'add') {
+      title = 'مصروف جديد';
+      start = '<button type="button" class="icon-btn" data-act="close-add" aria-label="رجوع">' + ICONS.back + '</button>';
+    } else if (ui.screen === 'log') {
+      title = 'كل الحركات';
+      start = '<button type="button" class="icon-btn" data-act="home" aria-label="رجوع">' + ICONS.back + '</button>';
+    } else if (ui.screen === 'insights') {
+      title = 'التحليل';
+      end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
+    } else if (ui.screen === 'debts') {
+      title = 'فلوس عليا';
+    } else if (ui.screen === 'settings') {
+      title = 'الإعدادات';
+      start = '<button type="button" class="icon-btn" data-act="home" aria-label="رجوع">' + ICONS.back + '</button>';
+    }
+    $('appbarTitle').textContent = title;
+    $('appbarStart').innerHTML = start;
+    $('appbarEnd').innerHTML = end;
+  }
+
+  /* ============================================================
+     screens
+     ============================================================ */
+
+  function monthBudget() { return Number(state.settings.budget) || 0; }
+  function catBudget(name) { return Number((state.settings.catBudgets || {})[name]) || 0; }
+  function isFixed(name) { return (state.settings.fixed || []).indexOf(name) >= 0; }
+  function isWant(name) { return (state.settings.wants || []).indexOf(name) >= 0; }
+
+  function budgetState(key) {
+    var list = expensesOfMonth(key);
+    var spent = sum(list);
+    var budget = monthBudget();
+    var remaining = budget > 0 ? Math.round((budget - spent) * 100) / 100 : 0;
+    var days = daysInMonth(key);
+    var isCurrent = key === monthKey(todayISO());
+    var today = isCurrent ? Number(todayISO().slice(8, 10)) : days;
+    var daysLeft = Math.max(1, days - today + 1);
+    var safe = budget > 0 ? Math.round((remaining / daysLeft) * 100) / 100 : 0;
+    var projection = today > 0 ? Math.round((spent / today) * days * 100) / 100 : 0;
+    var fixedSpent = sum(list.filter(function (e) { return isFixed(e.category); }));
+    return {
+      list: list, spent: spent, budget: budget, remaining: remaining, days: days,
+      today: today, daysLeft: daysLeft, safe: safe, projection: projection,
+      fixedSpent: fixedSpent, isCurrent: isCurrent
+    };
+  }
+
+  function screenHome() {
+    var key = monthKey(todayISO());
+    var b = budgetState(key);
+    var owed = totalOwed();
+    var groups = personGroups().filter(function (g) { return g.remaining > 0.004; });
+    var recent = state.expenses.slice().sort(function (a, c) {
+      if (a.date === c.date) return (c.createdAt || 0) - (a.createdAt || 0);
+      return a.date < c.date ? 1 : -1;
+    }).slice(0, 5);
+
+    var hero;
+    if (b.budget > 0) {
+      var pctUsed = Math.min(100, (b.spent / b.budget) * 100);
+      var cls = b.spent > b.budget ? 'over' : (pctUsed > 85 ? 'warn' : '');
+      var safeLine = b.remaining >= 0
+        ? 'تقدر تصرف <b>' + num(fmtMoney(b.safe)) + ' ج.م</b> في اليوم لباقي الشهر'
+        : 'فاتت ميزانيتك بـ<b>' + num(fmtMoney(Math.abs(b.remaining))) + ' ج.م</b>';
+      hero = '' +
+        '<div class="hero">' +
+          '<div class="hero-top"><span class="eyebrow">صرفت في ' + monthLabel(key) + '</span>' +
+            '<button type="button" class="link" data-act="log">كل الحركات</button></div>' +
+          '<div class="hero-amount">' + num(fmtMoney(b.spent)) + '<span class="cur">ج.م</span></div>' +
+          '<div class="meter"><div class="meter-fill ' + cls + '" style="width:' + pctUsed.toFixed(1) + '%"></div></div>' +
+          '<div class="meter-legend"><span>متبقي ' + num(fmtMoney(Math.max(0, b.remaining))) + ' ج.م</span>' +
+            '<span>من ' + num(fmtMoney(b.budget)) + ' ج.م</span></div>' +
+          '<div class="hero-sub">' + safeLine + '</div>' +
+        '</div>';
+    } else {
+      hero = '' +
+        '<div class="hero">' +
+          '<div class="hero-top"><span class="eyebrow">صرفت في ' + monthLabel(key) + '</span>' +
+            '<button type="button" class="link" data-act="log">كل الحركات</button></div>' +
+          '<div class="hero-amount">' + num(fmtMoney(b.spent)) + '<span class="cur">ج.م</span></div>' +
+          '<div class="hero-sub">حدد ميزانية الشهر عشان أعرف أقولك الباقي كام وتقدر تصرف كام في اليوم.</div>' +
+          '<button type="button" class="btn btn-primary btn-block" data-act="edit-budget">حدد ميزانية الشهر</button>' +
+        '</div>';
+    }
+
+    var recentHtml = recent.length
+      ? '<div class="list">' + recent.map(rowExpense).join('') + '</div>'
+      : '<div class="empty"><div class="empty-ico">' + ICONS.wallet + '</div>' +
+        '<div class="empty-title">لسه مفيش مصاريف</div>' +
+        '<div class="empty-text">اضغط + وسجّل أول مصروف، وهتلاقي هنا كل حاجة اتسجلت.</div></div>';
+
+    return '<section class="screen">' +
+      hero +
+      '<div class="stat-grid">' +
+        '<button type="button" class="stat" data-act="tab" data-tab="debts">' +
+          '<span class="eyebrow">عليك</span>' +
+          '<span class="stat-value">' + num(fmtMoney(owed)) + '</span>' +
+          '<span class="stat-note">' + (groups.length ? 'لـ' + num(groups.length) + ' أشخاص' : 'مفيش ديون') + '</span>' +
+        '</button>' +
+        '<div class="stat">' +
+          '<span class="eyebrow">ثابت الشهر</span>' +
+          '<span class="stat-value">' + num(fmtMoney(b.fixedSpent)) + '</span>' +
+          '<span class="stat-note">' + (b.budget > 0 ? pct((b.fixedSpent / b.budget) * 100) + ' من الميزانية' : 'سكن وتحويلات وغيرها') + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="section">' +
+        '<div class="section-head"><h2 class="h-section">آخر الحركات</h2>' +
+          (recent.length ? '<button type="button" class="link" data-act="log">الكل</button>' : '') + '</div>' +
+        recentHtml +
+      '</div>' +
+      '</section>';
+  }
+
+  function rowExpense(e) {
+    return '<button type="button" class="row" data-act="edit-expense" data-id="' + e.id + '">' +
+      '<span class="row-ico">' + iconFor(e.category) + '</span>' +
+      '<span class="row-main"><span class="row-title">' + escapeHtml(e.category) + '</span>' +
+      '<span class="row-sub">' + escapeHtml(e.note || dateLabel(e.date)) + '</span></span>' +
+      '<span class="row-amt">' + num(fmtMoney(e.amount)) + '</span>' +
+      '</button>';
+  }
+
+  /* ---------------- add ---------------- */
+
+  function screenAdd() {
+    if (!ui.addCat) ui.addCat = state.categories[0] ? state.categories[0].name : null;
+    var chips = state.categories.map(function (c) {
+      return '<button type="button" class="chip" data-act="pick-cat" data-cat="' + escapeHtml(c.name) + '" aria-pressed="' +
+        (c.name === ui.addCat ? 'true' : 'false') + '">' + iconFor(c.name) + '<span>' + escapeHtml(c.name) + '</span></button>';
+    }).join('') + '<button type="button" class="chip add" data-act="new-cat">' + ICONS.plus + '<span>فئة</span></button>';
+
+    var amountText = ui.addAmount ? fmtMoney(parseFloat(ui.addAmount) || 0) : '0';
+    var dateText = ui.addDate === todayISO() ? 'النهارده' : dateLabel(ui.addDate).split(' · ').pop();
+
+    return '<section class="screen add-screen">' +
+      '<div class="amount-display">' +
+        '<span class="amount-value' + (ui.addAmount ? '' : ' idle') + '">' + num(amountText) + '</span>' +
+        '<span class="amount-cur">ج.م</span>' +
+      '</div>' +
+      '<div class="chips">' + chips + '</div>' +
+      '<div class="add-meta">' +
+        '<button type="button" class="meta-btn" data-act="pick-date">' + ICONS.cal + '<span>' + escapeHtml(dateText) + '</span></button>' +
+        '<button type="button" class="meta-btn" data-filled="' + (ui.addNote ? 'true' : 'false') + '" data-act="edit-note">' + ICONS.note +
+          '<span>' + escapeHtml(ui.addNote || 'ملاحظة') + '</span></button>' +
+      '</div>' +
+      '<div class="keypad">' +
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map(function (k) {
+          if (k === 'del') {
+            return '<button type="button" class="key" data-act="key" data-key="del" aria-label="مسح">' +
+              '<svg viewBox="0 0 24 24" fill="none"><path d="M9 5h9.5A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-5.5-7L9 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11 9.5 5 5M16 9.5l-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
+          }
+          if (k === '.') return '<button type="button" class="key" data-act="key" data-key="." aria-label="فاصلة">٫</button>';
+          return '<button type="button" class="key" data-act="key" data-key="' + k + '">' + k + '</button>';
+        }).join('') +
+      '</div>' +
+      '<button type="button" class="btn btn-primary btn-block" data-act="save-expense"' +
+        (parseAmount(ui.addAmount) > 0 ? '' : ' disabled') + '>سجّل المصروف</button>' +
+      '</section>';
+  }
+
+  /* ---------------- log ---------------- */
+
+  function screenLog() {
+    var key = ui.logMonth;
+    var all = expensesOfMonth(key);
+    var list = all.slice();
+    if (ui.search.trim()) {
+      var q = ui.search.trim().toLowerCase();
+      list = list.filter(function (e) {
+        return (e.note || '').toLowerCase().indexOf(q) >= 0 || e.category.toLowerCase().indexOf(q) >= 0;
       });
-      if (!saveState()) return;
-      closeSheet();
-      toast('اتسجل: ' + fmtMoney(amount) + ' ج.م لـ' + person);
-      renderAll();
-      openPerson(person);
+    }
+    list.sort(function (a, b) {
+      if (a.date === b.date) return (b.createdAt || 0) - (a.createdAt || 0);
+      return a.date < b.date ? 1 : -1;
     });
+
+    var body;
+    if (!list.length) {
+      body = '<div class="empty"><div class="empty-ico">' + ICONS.wallet + '</div>' +
+        '<div class="empty-title">' + (ui.search.trim() ? 'مفيش نتائج' : 'مفيش مصاريف في ' + monthLabel(key)) + '</div>' +
+        '<div class="empty-text">' + (ui.search.trim() ? 'جرّب كلمة تانية.' : 'ابدأ من زر + تحت.') + '</div></div>';
+    } else {
+      var groups = [], byDate = {};
+      list.forEach(function (e) {
+        if (!byDate[e.date]) { byDate[e.date] = []; groups.push(e.date); }
+        byDate[e.date].push(e);
+      });
+      body = groups.map(function (date) {
+        var items = byDate[date];
+        return '<div class="day-label"><span>' + escapeHtml(dateLabel(date)) + '</span>' +
+          '<b>' + num(fmtMoney(sum(items))) + ' ج.م</b></div>' +
+          '<div class="list">' + items.map(rowExpense).join('') + '</div>';
+      }).join('');
+    }
+
+    return '<section class="screen">' +
+      '<div class="month-nav">' +
+        '<button type="button" class="nav-btn" data-act="month" data-scope="log" data-delta="1" aria-label="الشهر التالي">' + ICONS.back + '</button>' +
+        '<button type="button" class="month-name" data-act="month-today" data-scope="log">' + monthLabel(key) + '</button>' +
+        '<button type="button" class="nav-btn" data-act="month" data-scope="log" data-delta="-1" aria-label="الشهر السابق">' +
+          '<svg viewBox="0 0 24 24" fill="none"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '</div>' +
+      '<div class="card tight" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span class="eyebrow">إجمالي الشهر</span>' +
+        '<span class="num" style="font-size:17px;font-weight:600">' + num(fmtMoney(sum(all))) + ' ج.م</span>' +
+      '</div>' +
+      '<input class="input" type="search" placeholder="دوّر على مصروف…" value="' + escapeHtml(ui.search) + '" data-role="search" aria-label="بحث">' +
+      body +
+      '</section>';
   }
 
-  function openPerson(name) {
+  /* ---------------- insights ---------------- */
+
+  function screenInsights() {
+    var key = ui.insMonth;
+    var b = budgetState(key);
+    var cats = byCategory(b.list);
+    var total = b.spent;
+
+    // six month bars ending at key
+    var months = [];
+    for (var i = 5; i >= 0; i--) months.push(shiftMonth(key, -i));
+    var totals = months.map(function (m) { return sum(expensesOfMonth(m)); });
+    var maxTotal = Math.max.apply(null, totals.concat([1]));
+    var bars = months.map(function (m, idx) {
+      var v = totals[idx];
+      var h = v > 0 ? Math.max(6, Math.round((v / maxTotal) * 84)) : 4;
+      return '<div class="spark-col' + (m === key ? ' is-current' : '') + (v > 0 ? '' : ' is-empty') + '">' +
+        '<div class="spark-bar" style="height:' + h + 'px"></div>' +
+        '<span class="spark-label">' + escapeHtml(monthShort(m)) + '</span></div>';
+    }).join('');
+
+    var biggest = b.list.slice().sort(function (a, c) { return c.amount - a.amount; })[0];
+    var wants = sum(b.list.filter(function (e) { return isWant(e.category); }));
+    var needs = total - wants;
+
+    var catRows = cats.map(function (c) {
+      var share = total > 0 ? (c.total / total) * 100 : 0;
+      var cb = catBudget(c.name);
+      var line = '';
+      var cls = '';
+      if (cb > 0) {
+        var used = (c.total / cb) * 100;
+        cls = c.total > cb ? 'over' : (used > 85 ? 'warn' : '');
+        line = '<div class="budget-line"><span>' + pct(used) + ' من ميزانية ' + num(fmtMoney(cb)) + '</span>' +
+          '<span>' + (c.total > cb ? 'فاتت بـ' + num(fmtMoney(c.total - cb)) : 'باقي ' + num(fmtMoney(cb - c.total))) + '</span></div>';
+      }
+      return '<div class="bar-row">' +
+        '<div class="bar-top"><span>' + escapeHtml(c.name) + '</span>' +
+        '<span><span class="amt">' + num(fmtMoney(c.total)) + ' ج.م</span> <span class="pc">' + pct(share) + '</span></span></div>' +
+        '<div class="bar-track"><div class="bar-fill ' + (cb > 0 ? cls : 'dim') + '" style="width:' +
+          Math.max(2, cb > 0 ? Math.min(100, (c.total / cb) * 100) : share).toFixed(1) + '%"></div></div>' +
+        line + '</div>';
+    }).join('');
+
+    var projection = b.isCurrent && b.spent > 0
+      ? '<div class="card"><div class="section-head" style="padding:0"><span class="eyebrow">توقع آخر الشهر</span>' +
+        '<span class="num" style="font-weight:600">' + num(fmtMoney(b.projection)) + ' ج.م</span></div>' +
+        '<p class="hint" style="margin-top:6px">لو كملت بنفس المعدل اليومي (' + num(fmtMoney(b.spent / Math.max(1, b.today))) + ' ج.م). ده توقع مش وعد.</p></div>'
+      : '';
+
+    var split = total > 0
+      ? '<div class="card"><div class="section-head" style="padding:0"><span class="h-section">احتياجات مقابل رغبات</span></div>' +
+        '<div class="bar-track" style="height:8px;margin-top:10px"><div class="bar-fill" style="width:' +
+          ((needs / total) * 100).toFixed(1) + '%"></div></div>' +
+        '<div class="bar-top" style="margin-top:8px"><span class="text-2">احتياجات · ' + num(fmtMoney(needs)) + ' ج.م</span>' +
+        '<span class="pc">' + pct((needs / total) * 100) + '</span></div>' +
+        '<div class="bar-top" style="margin-top:2px"><span class="text-2">رغبات · ' + num(fmtMoney(wants)) + ' ج.م</span>' +
+        '<span class="pc">' + pct((wants / total) * 100) + '</span></div></div>'
+      : '';
+
+    var body = total === 0
+      ? '<div class="empty"><div class="empty-ico">' + ICONS.chart + '</div>' +
+        '<div class="empty-title">مفيش بيانات في ' + monthLabel(key) + '</div>' +
+        '<div class="empty-text">سجّل مصاريف الشهر وهتلاقي هنا تحليل كامل: الفئات، الميزانية، والتوقع.</div></div>'
+      : '<div class="stat-grid">' +
+          '<div class="stat"><span class="eyebrow">متوسط اليوم</span><span class="stat-value">' + num(fmtMoney(b.spent / Math.max(1, b.today))) + '</span>' +
+            '<span class="stat-note">على مدى ' + num(b.today) + ' يوم</span></div>' +
+          '<div class="stat"><span class="eyebrow">أكبر مصروف</span><span class="stat-value">' + num(fmtMoney(biggest.amount)) + '</span>' +
+            '<span class="stat-note">' + escapeHtml(biggest.category) + '</span></div>' +
+        '</div>' +
+        projection +
+        '<div class="card"><div class="section-head" style="padding:0"><span class="h-section">فلوسك راحت فين</span>' +
+          '<span class="eyebrow">' + num(b.list.length) + ' حركة</span></div>' +
+          '<div class="bars" style="margin-top:12px">' + catRows + '</div></div>' +
+        split;
+
+    return '<section class="screen">' +
+      '<div class="month-nav">' +
+        '<button type="button" class="nav-btn" data-act="month" data-scope="ins" data-delta="1" aria-label="الشهر التالي">' + ICONS.back + '</button>' +
+        '<button type="button" class="month-name" data-act="month-today" data-scope="ins">' + monthLabel(key) + '</button>' +
+        '<button type="button" class="nav-btn" data-act="month" data-scope="ins" data-delta="-1" aria-label="الشهر السابق">' +
+          '<svg viewBox="0 0 24 24" fill="none"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '</div>' +
+      '<div class="card tight"><div class="section-head" style="padding:0"><span class="eyebrow">آخر ٦ شهور</span>' +
+        '<span class="num" style="font-weight:600">' + num(fmtMoney(total)) + ' ج.م</span></div>' +
+        '<div class="spark">' + bars + '</div></div>' +
+      body +
+      '</section>';
+  }
+
+  /* ---------------- debts ---------------- */
+
+  function screenDebts() {
+    var groups = personGroups();
+    var owed = totalOwed();
+    var monthly = Number(state.settings.repayMonthly) || 0;
+    var plan = '';
+    if (owed > 0 && monthly > 0) {
+      var months = Math.ceil(owed / monthly);
+      plan = '<p class="hint">لو سددت ' + num(fmtMoney(monthly)) + ' ج.م في الشهر، تخلص في ' +
+        num(months) + (months === 1 ? ' شهر' : ' شهور') + '.</p>';
+    } else if (owed > 0) {
+      plan = '<button type="button" class="link" data-act="edit-repay" style="padding:0">حدد مبلغ شهري للسداد وشوف هتخلص امتى</button>';
+    }
+
+    var list = groups.length
+      ? '<div class="list">' + groups.map(function (g) {
+          var open = g.remaining > 0.004;
+          return '<button type="button" class="debt-row" data-act="person" data-person="' + escapeHtml(g.name) + '">' +
+            '<span class="avatar' + (open ? '' : ' done') + '">' + escapeHtml(g.name.slice(0, 1)) + '</span>' +
+            '<span class="row-main"><span class="row-title">' + escapeHtml(g.name) + '</span>' +
+            '<span class="row-sub">' + (open
+              ? 'استلفت ' + num(fmtMoney(g.total)) + ' · دفعت ' + num(fmtMoney(g.paid))
+              : 'مسدد · ' + escapeHtml(dateLabel(g.last))) + '</span></span>' +
+            '<span class="row-amt' + (open ? '' : ' muted') + '">' + num(fmtMoney(open ? g.remaining : 0)) + '</span>' +
+            '</button>';
+        }).join('') + '</div>'
+      : '<div class="empty"><div class="empty-ico">' + ICONS.wallet + '</div>' +
+        '<div class="empty-title">مفيش ديون</div>' +
+        '<div class="empty-text">لو استلفت من حد، سجّله هنا وتعرف المتبقي لكل واحد وإمتى تخلص.</div></div>';
+
+    return '<section class="screen">' +
+      '<div class="debt-hero">' +
+        '<div><span class="eyebrow">إجمالي اللي عليك</span>' +
+          '<div class="amount">' + num(fmtMoney(owed)) + ' <span class="cur" style="font-size:14px;color:var(--muted)">ج.م</span></div>' +
+          plan + '</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="add-debt">' + ICONS.plus + 'دين</button>' +
+      '</div>' +
+      list +
+      '</section>';
+  }
+
+  /* ---------------- settings ---------------- */
+
+  function screenSettings() {
+    var b = monthBudget();
+    var monthly = Number(state.settings.repayMonthly) || 0;
+    var catCount = Object.keys(state.settings.catBudgets || {}).length;
+    var backup = null;
+    try { backup = JSON.parse(localStorage.getItem('masareefy.backup') || 'null'); } catch (e) { backup = null; }
+
+    return '<section class="screen">' +
+      '<div class="list">' +
+        '<button type="button" class="setting-row" data-act="edit-budget">' +
+          '<span><span class="t">ميزانية الشهر</span><br><span class="s">إجمالي اللي تحب تصرفه في الشهر</span></span>' +
+          '<span class="v">' + (b > 0 ? num(fmtMoney(b)) + ' ج.م' : 'مش محددة') + '</span></button>' +
+        '<button type="button" class="setting-row" data-act="edit-cat-budgets">' +
+          '<span><span class="t">ميزانية الفئات</span><br><span class="s">تقسيم الميزانية على الفئات</span></span>' +
+          '<span class="v">' + (catCount ? num(catCount) + ' فئة' : 'مش محددة') + '</span></button>' +
+        '<button type="button" class="setting-row" data-act="edit-repay">' +
+          '<span><span class="t">مبلغ السداد الشهري</span><br><span class="s">لحساب مدة سداد الديون</span></span>' +
+          '<span class="v">' + (monthly > 0 ? num(fmtMoney(monthly)) + ' ج.م' : 'مش محدد') + '</span></button>' +
+        '<button type="button" class="setting-row" data-act="manage-cats">' +
+          '<span><span class="t">الفئات</span><br><span class="s">إضافة، حذف، ثابت/متغير، احتياج/رغبة</span></span>' +
+          '<span class="v">' + num(state.categories.length) + '</span></button>' +
+      '</div>' +
+      '<div class="list">' +
+        '<button type="button" class="setting-row" data-act="export-expenses">' +
+          '<span><span class="t">تصدير المصاريف</span><br><span class="s">ملف CSV يفتح في إكسل</span></span>' +
+          '<span class="v">CSV</span></button>' +
+        '<button type="button" class="setting-row" data-act="import-csv">' +
+          '<span><span class="t">استيراد مصاريف</span><br><span class="s">من ملف CSV</span></span>' +
+          '<span class="v">CSV</span></button>' +
+        '<button type="button" class="setting-row" data-act="export-debts">' +
+          '<span><span class="t">تصدير الديون</span><br><span class="s">دين ودفعة لكل سطر</span></span>' +
+          '<span class="v">CSV</span></button>' +
+        '<button type="button" class="setting-row" data-act="restore-backup">' +
+          '<span><span class="t">نسخة احتياطية تلقائية</span><br><span class="s">' +
+            (backup ? 'آخر نسخة ' + escapeHtml(dateLabel(String(backup.date || '').slice(0, 10))) : 'لسه مفيش نسخة') + '</span></span>' +
+          '<span class="v">استرجاع</span></button>' +
+      '</div>' +
+      '<div class="list">' +
+        '<button type="button" class="setting-row danger" data-act="wipe">' +
+          '<span><span class="t">مسح كل البيانات</span><br><span class="s">مش بترجع</span></span></button>' +
+      '</div>' +
+      '<p class="hint" style="text-align:center;margin-top:4px">بياناتك محفوظة على جهازك بس، ومفيش سيرفر.</p>' +
+      '</section>';
+  }
+
+  /* ============================================================
+     sheets
+     ============================================================ */
+
+  function sheetEditExpense(id) {
+    var e = state.expenses.filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    var chips = state.categories.map(function (c) {
+      return '<button type="button" class="chip" data-act="edit-cat" data-cat="' + escapeHtml(c.name) + '" aria-pressed="' +
+        (c.name === e.category ? 'true' : 'false') + '">' + iconFor(c.name) + '<span>' + escapeHtml(c.name) + '</span></button>';
+    }).join('');
+    openSheet('تعديل مصروف',
+      '<div class="field"><label class="label" for="eAmount">المبلغ</label>' +
+        '<input class="input" id="eAmount" type="text" inputmode="decimal" value="' + fmtMoney(e.amount) + '"></div>' +
+      '<div class="chips" id="eChips">' + chips + '</div>' +
+      '<div class="field"><label class="label" for="eDate">التاريخ</label>' +
+        '<input class="input" id="eDate" type="date" value="' + e.date + '">' +
+        '<span class="hint" id="eDateLine">' + escapeHtml(dateLabel(e.date)) + '</span></div>' +
+      '<div class="field"><label class="label" for="eNote">ملاحظة</label>' +
+        '<input class="input" id="eNote" type="text" value="' + escapeHtml(e.note) + '" placeholder="اختياري"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" data-act="save-edit" data-id="' + e.id + '">حفظ</button>' +
+      '<button type="button" class="btn btn-danger btn-block" data-act="delete-expense" data-id="' + e.id + '">حذف المصروف</button>',
+      function () {
+        var picked = e.category;
+        Array.prototype.forEach.call(document.querySelectorAll('#eChips .chip'), function (b) {
+          b.addEventListener('click', function () {
+            picked = b.getAttribute('data-cat');
+            Array.prototype.forEach.call(document.querySelectorAll('#eChips .chip'), function (x) {
+              x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+            });
+          });
+        });
+        $('eDate').addEventListener('change', function () {
+          $('eDateLine').textContent = dateLabel($('eDate').value);
+        });
+        $('sheet').dataset.cat = picked;
+        $('eChips').addEventListener('click', function () {
+          $('sheet').dataset.cat = picked;
+        });
+      });
+  }
+
+  function sheetDate(current, onPick) {
+    openSheet('التاريخ',
+      '<div class="list">' +
+        [['0', 'النهارده'], ['-1', 'امبارح'], ['-2', 'قبل امبارح']].map(function (p) {
+          return '<button type="button" class="setting-row" data-quick="' + p[0] + '">' +
+            '<span class="t">' + p[1] + '</span><span class="v">' + escapeHtml(dateLabel(isoAddDays(todayISO(), Number(p[0]))).split(' · ').pop()) + '</span></button>';
+        }).join('') +
+      '</div>' +
+      '<div class="field"><label class="label" for="qDate">أو اختار تاريخ</label>' +
+        '<input class="input" id="qDate" type="date" value="' + current + '"></div>',
+      function () {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-quick]'), function (b) {
+          b.addEventListener('click', function () {
+            onPick(isoAddDays(todayISO(), Number(b.getAttribute('data-quick'))));
+            closeSheet();
+          });
+        });
+        $('qDate').addEventListener('change', function () {
+          if ($('qDate').value) { onPick($('qDate').value); closeSheet(); }
+        });
+      });
+  }
+
+  function sheetNumber(title, label, value, hint, onSave) {
+    openSheet(title,
+      '<div class="field"><label class="label" for="nValue">' + label + '</label>' +
+        '<input class="input" id="nValue" type="text" inputmode="decimal" value="' + (value ? fmtMoney(value) : '') + '" placeholder="0"></div>' +
+      (hint ? '<p class="hint">' + hint + '</p>' : '') +
+      '<button type="button" class="btn btn-primary btn-block" id="nSave">حفظ</button>',
+      function () {
+        $('nValue').focus();
+        $('nSave').addEventListener('click', function () {
+          var v = parseAmount($('nValue').value);
+          onSave(isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0);
+          closeSheet();
+        });
+        $('nValue').addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') $('nSave').click();
+        });
+      });
+  }
+
+  function sheetCatBudgets() {
+    var rows = state.categories.map(function (c) {
+      return '<div class="field"><label class="label" for="cb-' + escapeHtml(c.name) + '">' + escapeHtml(c.name) + '</label>' +
+        '<input class="input" data-catbudget="' + escapeHtml(c.name) + '" id="cb-' + escapeHtml(c.name) + '" type="text" inputmode="decimal" ' +
+        'value="' + (catBudget(c.name) ? fmtMoney(catBudget(c.name)) : '') + '" placeholder="0"></div>';
+    }).join('');
+    openSheet('ميزانية الفئات',
+      '<p class="hint">قسّم ميزانية الشهر على الفئات. سيبه فاضي لأي فئة مش عايز تحددلها سقف.</p>' +
+      rows +
+      '<button type="button" class="btn btn-primary btn-block" id="cbSave">حفظ</button>',
+      function () {
+        $('cbSave').addEventListener('click', function () {
+          var map = {};
+          Array.prototype.forEach.call(document.querySelectorAll('[data-catbudget]'), function (inp) {
+            var v = parseAmount(inp.value);
+            if (isFinite(v) && v > 0) map[inp.getAttribute('data-catbudget')] = Math.round(v * 100) / 100;
+          });
+          state.settings.catBudgets = map;
+          saveState();
+          closeSheet();
+          toast('اتحفظت ميزانية الفئات');
+          render();
+        });
+      });
+  }
+
+  function sheetManageCats() {
+    var rows = state.categories.map(function (c) {
+      var fixed = isFixed(c.name), want = isWant(c.name);
+      return '<div class="setting-row" style="padding-inline:0">' +
+        '<span class="row-ico">' + iconFor(c.name) + '</span>' +
+        '<span class="row-main"><span class="row-title">' + escapeHtml(c.name) + '</span>' +
+        '<span class="row-sub">' + (fixed ? 'ثابت' : 'متغير') + ' · ' + (want ? 'رغبة' : 'احتياج') + '</span></span>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-toggle-fixed="' + escapeHtml(c.name) + '">' + (fixed ? 'متغير' : 'ثابت') + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-toggle-want="' + escapeHtml(c.name) + '">' + (want ? 'احتياج' : 'رغبة') + '</button>' +
+        (c.custom ? '<button type="button" class="icon-btn" data-del-cat="' + escapeHtml(c.name) + '" aria-label="حذف">' + ICONS.trash + '</button>' : '') +
+        '</div>';
+    }).join('');
+
+    openSheet('الفئات',
+      '<div>' + rows + '</div>' +
+      '<div class="field"><label class="label" for="newCat">فئة جديدة</label>' +
+        '<input class="input" id="newCat" type="text" placeholder="مثال: هدايا" maxlength="24"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" id="addCatBtn">ضيف الفئة</button>',
+      function () {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-toggle-fixed]'), function (b) {
+          b.addEventListener('click', function () {
+            var n = b.getAttribute('data-toggle-fixed');
+            var arr = state.settings.fixed || [];
+            state.settings.fixed = arr.indexOf(n) >= 0 ? arr.filter(function (x) { return x !== n; }) : arr.concat([n]);
+            saveState();
+            sheetManageCats();
+            render();
+          });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-toggle-want]'), function (b) {
+          b.addEventListener('click', function () {
+            var n = b.getAttribute('data-toggle-want');
+            var arr = state.settings.wants || [];
+            state.settings.wants = arr.indexOf(n) >= 0 ? arr.filter(function (x) { return x !== n; }) : arr.concat([n]);
+            saveState();
+            sheetManageCats();
+            render();
+          });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-del-cat]'), function (b) {
+          b.addEventListener('click', function () {
+            var n = b.getAttribute('data-del-cat');
+            var used = state.expenses.filter(function (e) { return e.category === n; }).length;
+            openSheet('حذف «' + n + '»؟',
+              '<p class="hint">' + (used ? 'فيها ' + used + ' مصروف وهيتنقلوا لفئة «تانية».' : 'مفيش مصاريف فيها.') + '</p>' +
+              '<button type="button" class="btn btn-danger btn-block" id="delCatOk">احذف</button>' +
+              '<button type="button" class="btn btn-ghost btn-block" data-act="close-sheet">إلغاء</button>',
+              function () {
+                $('delCatOk').addEventListener('click', function () {
+                  state.categories = state.categories.filter(function (c) { return c.name !== n; });
+                  state.expenses.forEach(function (e) { if (e.category === n) e.category = 'تانية'; });
+                  if (state.settings.catBudgets) delete state.settings.catBudgets[n];
+                  saveState();
+                  closeSheet();
+                  render();
+                });
+              });
+          });
+        });
+        $('addCatBtn').addEventListener('click', function () {
+          var name = $('newCat').value.trim().replace(/\s+/g, ' ');
+          if (!name) { toast('اكتب اسم الفئة', null, true); return; }
+          if (state.categories.some(function (c) { return c.name === name; })) { toast('الفئة موجودة', null, true); return; }
+          state.categories.push({ name: name, icon: 'tag', custom: true });
+          saveState();
+          ui.addCat = name;
+          closeSheet();
+          toast('اتضافت: ' + name);
+          render();
+        });
+      });
+  }
+
+  function sheetPerson(name) {
     var g = personGroups().filter(function (x) { return x.name === name; })[0];
     if (!g) return;
     var cards = g.debts.slice().sort(function (a, b) {
       return a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : (a.date < b.date ? 1 : -1);
     }).map(function (d) {
       var rem = debtRemaining(d), paid = debtPaid(d);
-      var pays = (d.payments || []).slice().sort(function (a, b) {
-        return a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : (a.date < b.date ? 1 : -1);
-      }).map(function (p) {
-        return '<div class="pay-row"><span>' + escapeHtml(dateLabel(p.date)) + (p.note ? ' · ' + escapeHtml(p.note) : '') +
-          '</span><span>' + moneyHTML(p.amount) + '</span></div>';
+      var pays = (d.payments || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (p) {
+        return '<div class="pay-row"><span>' + escapeHtml(dateLabel(p.date)) + (p.note ? ' · ' + escapeHtml(p.note) : '') + '</span>' +
+          '<span class="amt">' + num(fmtMoney(p.amount)) + '</span></div>';
       }).join('');
       return '<div class="debt-card">' +
-        '<div class="debt-head"><div><div class="debt-amt">' + moneyHTML(d.amount) + '</div>' +
-        '<div class="debt-meta">' + escapeHtml(dateLabel(d.date)) + (d.note ? ' · ' + escapeHtml(d.note) : '') + '</div></div>' +
-        '<div class="debt-rem"><span class="k-label">متبقي</span><strong>' + moneyHTML(rem) + '</strong></div></div>' +
-        (paid > 0 ? '<div class="debt-paid">دفعت ' + moneyHTML(paid) + '</div>' : '') +
+        '<div class="debt-card-head"><div><div class="debt-card-amt">' + num(fmtMoney(d.amount)) + ' ج.م</div>' +
+        '<div class="debt-card-meta">' + escapeHtml(dateLabel(d.date)) + (d.note ? ' · ' + escapeHtml(d.note) : '') + '</div></div>' +
+        '<div class="debt-remaining"><span class="k">متبقي</span><b>' + num(fmtMoney(rem)) + '</b></div></div>' +
+        (paid > 0 ? '<div class="hint">دفعت ' + num(fmtMoney(paid)) + ' ج.م</div>' : '') +
         (pays ? '<div class="pay-list">' + pays + '</div>' : '') +
         '<div class="debt-actions">' +
           (rem > 0.004
-            ? '<button class="btn-ghost" type="button" data-pay="' + d.id + '">سجّل دفعة</button>' +
-              '<button class="btn-ghost" type="button" data-settle="' + d.id + '">اقفله</button>'
+            ? '<button type="button" class="btn btn-ghost btn-sm" data-act="pay" data-id="' + d.id + '">سجّل دفعة</button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-act="settle" data-id="' + d.id + '">اقفله</button>'
             : '<span class="settled-tag">تم السداد</span>') +
-          '<button class="icon-btn small danger" type="button" data-deldebt="' + d.id + '" aria-label="حذف الدين">' +
-            '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+          '<button type="button" class="icon-btn" data-act="del-debt" data-id="' + d.id + '" aria-label="حذف">' + ICONS.trash + '</button>' +
         '</div></div>';
     }).join('');
 
-    openSheet('دين ' + name,
-      '<div class="card person-total"><span class="k-label">المتبقي لـ' + escapeHtml(name) + '</span>' +
-        '<strong>' + moneyHTML(Math.max(0, g.remaining)) + '</strong></div>' +
+    openSheet(name,
+      '<div class="card tight" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span class="eyebrow">المتبقي لـ' + escapeHtml(name) + '</span>' +
+        '<span class="num" style="font-size:18px;font-weight:700">' + num(fmtMoney(Math.max(0, g.remaining))) + ' ج.م</span></div>' +
       cards +
-      '<button class="btn-primary" id="btnAddDebtFor" type="button">+ ضيف دين جديد لـ' + escapeHtml(name) + '</button>');
-
-    $('btnAddDebtFor').addEventListener('click', function () { openAddDebt(name); });
-
-    Array.prototype.forEach.call(document.querySelectorAll('[data-pay]'), function (b) {
-      b.addEventListener('click', function () { openPayment(b.getAttribute('data-pay')); });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-settle]'), function (b) {
-      b.addEventListener('click', function () {
-        var d = state.debts.filter(function (x) { return x.id === b.getAttribute('data-settle'); })[0];
-        if (!d) return;
-        var rem = debtRemaining(d);
-        openConfirm('تقفل الدين ده؟', 'هيتسجل سداد كامل بقيمة ' + fmtMoney(rem) + ' ج.م بتاريخ النهارده.', 'اقفله', function () {
-          d.payments.push({ id: uid(), amount: rem, date: todayISO(), note: 'سداد كامل', createdAt: Date.now() });
-          if (!saveState()) return;
-          closeSheet();
-          toast('اتقفل: ' + fmtMoney(rem) + ' ج.م');
-          renderAll();
-          openPerson(d.person);
-        });
-      });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-deldebt]'), function (b) {
-      b.addEventListener('click', function () {
-        var id = b.getAttribute('data-deldebt');
-        openConfirm('حذف الدين؟', 'هيتشال هو وكل الدفعات المسجلة عليه.', 'احذف', function () {
-          state.debts = state.debts.filter(function (x) { return x.id !== id; });
-          if (!saveState()) return;
-          closeSheet();
-          toast('اتحذف');
-          renderAll();
-        }, true);
-      });
-    });
+      '<button type="button" class="btn btn-primary btn-block" data-act="add-debt" data-person="' + escapeHtml(name) + '">+ دين جديد</button>');
   }
 
-  function openPayment(debtId) {
+  function sheetAddDebt(person) {
+    var names = personGroups().map(function (g) { return g.name; });
+    openSheet('ضيف دين',
+      '<div class="field"><label class="label" for="dPerson">اسم الشخص</label>' +
+        '<input class="input" id="dPerson" type="text" list="peopleList" autocomplete="off" placeholder="مثال: ماركو" value="' + escapeHtml(person || '') + '">' +
+        '<datalist id="peopleList">' + names.map(function (n) { return '<option value="' + escapeHtml(n) + '"></option>'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label class="label" for="dAmount">المبلغ</label>' +
+        '<input class="input" id="dAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label class="label" for="dDate">التاريخ</label>' +
+        '<input class="input" id="dDate" type="date" value="' + todayISO() + '"></div>' +
+      '<div class="field"><label class="label" for="dNote">ملاحظة</label>' +
+        '<input class="input" id="dNote" type="text" placeholder="اختياري"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" id="dSave">سجّل الدين</button>',
+      function () {
+        $('dPerson').focus();
+        $('dSave').addEventListener('click', function () {
+          var person = $('dPerson').value.trim().replace(/\s+/g, ' ');
+          var amount = parseAmount($('dAmount').value);
+          var date = $('dDate').value;
+          if (!person) { toast('اكتب اسم الشخص', null, true); return; }
+          if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', null, true); return; }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', null, true); return; }
+          state.debts.push({
+            id: uid(), person: person, amount: Math.round(amount * 100) / 100,
+            date: date, note: $('dNote').value.trim(), createdAt: Date.now(), payments: []
+          });
+          if (!saveState()) return;
+          closeSheet();
+          toast('اتسجل: ' + fmtMoney(amount) + ' ج.م لـ' + person);
+          render();
+          sheetPerson(person);
+        });
+      });
+  }
+
+  function sheetPayment(debtId) {
     var d = state.debts.filter(function (x) { return x.id === debtId; })[0];
     if (!d) return;
     var rem = debtRemaining(d);
-    openSheet('سجّل دفعة لـ' + d.person,
-      '<p class="hint" style="margin:0 0 4px">المتبقي حالياً ' + moneyHTML(rem) + ' من أصل ' + moneyHTML(d.amount) + '</p>' +
-      '<div class="field"><label for="pAmount">المبلغ اللي دفعته</label>' +
-        '<input id="pAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
-      debtDateField('pDate', todayISO()) +
-      '<div class="field"><label for="pNote">ملاحظة <span class="muted">(اختياري)</span></label>' +
-        '<input id="pNote" type="text" placeholder="مثال: دفعة أولى"></div>' +
-      '<button class="btn-primary" id="btnSavePayment" type="button">سجّل الدفعة</button>' +
-      '<button class="btn-ghost" id="btnPayAll" type="button">دفعت المتبقي كله (' + fmtMoney(rem) + ' ج.م)</button>');
-    wireDateLine('pDate');
-
-    function addPayment(amount, note) {
-      if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', true); return; }
+    function add(amount, note) {
+      if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', null, true); return; }
       var date = $('pDate').value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', true); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', null, true); return; }
       d.payments.push({ id: uid(), amount: Math.round(amount * 100) / 100, date: date, note: note || '', createdAt: Date.now() });
       if (!saveState()) return;
       closeSheet();
       var left = debtRemaining(d);
-      toast(left > 0.004 ? 'اتسجلت الدفعة · باقي ' + fmtMoney(left) + ' ج.م' : 'اتسجلت الدفعة · الدين اتقفل');
-      renderAll();
-      openPerson(d.person);
+      toast(left > 0.004 ? 'اتسجلت · باقي ' + fmtMoney(left) + ' ج.م' : 'الدين اتقفل');
+      render();
+      sheetPerson(d.person);
     }
-
-    $('btnSavePayment').addEventListener('click', function () {
-      addPayment(parseAmount($('pAmount').value), $('pNote').value.trim());
-    });
-    $('btnPayAll').addEventListener('click', function () { addPayment(rem, 'سداد كامل'); });
-  }
-
-  function exportDebtsCSV() {
-    if (!state.debts.length) { toast('مفيش ديون تتصدّر', true); return; }
-    var rows = [['الشخص', 'النوع', 'المبلغ', 'التاريخ', 'ملاحظة']];
-    state.debts.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (d) {
-      rows.push([d.person, 'دين', String(d.amount), d.date, d.note || '']);
-      (d.payments || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (p) {
-        rows.push([d.person, 'دفعة', String(p.amount), p.date, p.note || '']);
+    openSheet('دفعة لـ' + d.person,
+      '<p class="hint">المتبقي ' + num(fmtMoney(rem)) + ' ج.م من أصل ' + num(fmtMoney(d.amount)) + ' ج.م</p>' +
+      '<div class="field"><label class="label" for="pAmount">المبلغ</label>' +
+        '<input class="input" id="pAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label class="label" for="pDate">التاريخ</label>' +
+        '<input class="input" id="pDate" type="date" value="' + todayISO() + '"></div>' +
+      '<div class="field"><label class="label" for="pNote">ملاحظة</label>' +
+        '<input class="input" id="pNote" type="text" placeholder="اختياري"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" id="pSave">سجّل الدفعة</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" id="pAll">دفعت المتبقي كله (' + num(fmtMoney(rem)) + ')</button>',
+      function () {
+        $('pAmount').focus();
+        $('pSave').addEventListener('click', function () { add(parseAmount($('pAmount').value), $('pNote').value.trim()); });
+        $('pAll').addEventListener('click', function () { add(rem, 'سداد كامل'); });
       });
-    });
-    downloadCSV(rows, 'masareefy-debts-' + todayISO() + '.csv');
   }
 
-  /* ---------------- tabs ---------------- */
-
-  function setTab(tab, skipHash) {
-    ui.tab = tab;
-    TABS.forEach(function (t) {
-      var view = document.getElementById('view-' + t);
-      if (view) view.hidden = t !== tab;
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tab'), function (b) {
-      b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false');
-    });
-    if (!skipHash) {
-      var h = '#/' + tab;
-      if (location.hash !== h) history.replaceState(null, '', h);
-    }
-    window.scrollTo(0, 0);
-  }
-
-  /* ---------------- add expense ---------------- */
-
-  function saveExpense() {
-    var amount = parseAmount($('amount').value);
-    if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', true); $('amount').focus(); return; }
-    var date = $('date').value || todayISO();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', true); return; }
-    var cat = ui.selectedCat || (state.categories[0] && state.categories[0].name);
-    if (!cat) { toast('اختار فئة الأول', true); return; }
-
-    state.expenses.push({
-      id: uid(),
-      amount: Math.round(amount * 100) / 100,
-      category: cat,
-      date: date,
-      note: $('note').value.trim(),
-      createdAt: Date.now()
-    });
-    if (!saveState()) return;
-    try { localStorage.setItem(LAST_CAT_KEY, cat); } catch (e) { /* ignore */ }
-
-    $('amount').value = '';
-    $('note').value = '';
-    toast('اتسجل: ' + fmtMoney(amount) + ' ج.م — ' + cat);
-    ui.logMonth = monthKey(date);
-    ui.analysisMonth = monthKey(date);
-    renderAll();
-    $('amount').focus();
-  }
-
-  /* ---------------- sheet ---------------- */
-
-  var lastFocused = null;
-
-  function openSheet(title, html) {
-    lastFocused = document.activeElement;
-    $('sheetTitle').textContent = title;
-    $('sheetBody').innerHTML = html;
-    $('sheetBackdrop').hidden = false;
-    $('sheet').hidden = false;
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeSheet() {
-    $('sheetBackdrop').hidden = true;
-    $('sheet').hidden = true;
-    document.body.style.overflow = '';
-    ui.editingId = null;
-    if (lastFocused && lastFocused.focus) { try { lastFocused.focus(); } catch (e) { /* ignore */ } }
-  }
-
-  function openEdit(id) {
-    var e = state.expenses.filter(function (x) { return x.id === id; })[0];
-    if (!e) return;
-    ui.editingId = id;
-    var options = state.categories.map(function (c) {
-      return '<option value="' + escapeHtml(c.name) + '"' + (c.name === e.category ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>';
-    }).join('');
-    openSheet('تعديل مصروف',
-      '<div class="field"><label for="editAmount">المبلغ</label>' +
-        '<input id="editAmount" type="text" inputmode="decimal" value="' + fmtMoney(e.amount) + '"></div>' +
-      '<div class="field"><label for="editCat">الفئة</label>' +
-        '<select id="editCat" style="width:100%;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px;padding:11px 12px;font-size:15px">' + options + '</select></div>' +
-      '<div class="field"><label for="editDate">التاريخ</label><input id="editDate" type="date" value="' + e.date + '">' +
-        '<p class="hint" id="editDateLine">' + escapeHtml(dateLabel(e.date)) + '</p></div>' +
-      '<div class="field"><label for="editNote">ملاحظة</label><input id="editNote" type="text" value="' + escapeHtml(e.note) + '"></div>' +
-      '<button class="btn-primary" id="btnEditSave" type="button">حفظ التعديلات</button>' +
-      '<button class="btn-ghost danger" id="btnEditDelete" type="button">حذف المصروف</button>');
-
-    $('editDate').addEventListener('change', function () {
-      var v = $('editDate').value;
-      $('editDateLine').textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : '';
-    });
-
-    $('btnEditSave').addEventListener('click', function () {
-      var amount = parseAmount($('editAmount').value);
-      if (!(amount > 0)) { toast('المبلغ مش مظبوط', true); return; }
-      var date = $('editDate').value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', true); return; }
-      e.amount = Math.round(amount * 100) / 100;
-      e.category = $('editCat').value;
-      e.date = date;
-      e.note = $('editNote').value.trim();
-      if (!saveState()) return;
-      closeSheet();
-      toast('اتعدّل');
-      renderAll();
-    });
-
-    $('btnEditDelete').addEventListener('click', function () {
-      openConfirm('حذف المصروف؟', 'هيتشال نهائي من السجل.', 'احذف', function () {
-        state.expenses = state.expenses.filter(function (x) { return x.id !== e.id; });
-        if (!saveState()) return;
-        closeSheet();
-        toast('اتحذف');
-        renderAll();
-      });
-    });
-  }
-
-  function openConfirm(title, text, okLabel, onOk, danger) {
-    openSheet(title,
-      '<p style="color:var(--text-dim);font-size:13.5px;line-height:1.8">' + text + '</p>' +
-      '<button class="btn-primary" id="btnConfirmOk" type="button"' + (danger ? ' style="background:linear-gradient(180deg,#ff8080,#ef5b5b);color:#2a0808"' : '') + '>' + escapeHtml(okLabel) + '</button>' +
-      '<button class="btn-ghost" id="btnConfirmCancel" type="button">إلغاء</button>');
-    $('btnConfirmOk').addEventListener('click', function () { onOk(); });
-    $('btnConfirmCancel').addEventListener('click', closeSheet);
-  }
-
-  /* ---------------- settings ---------------- */
-
-  function openSettings() {
-    openSheet('الإعدادات',
-      '<div class="settings-note">بياناتك محفوظة في المتصفح ده بس، على الجهاز. مفيش سيرفر ومحدش بيشوفها غيرك. لو مسحت بيانات المتصفح هتتمسح، فصدّر نسخة احتياطية كل فترة.</div>' +
-      '<button class="btn-ghost" id="btnManageCats" type="button">إدارة الفئات</button>' +
-      '<button class="btn-ghost" id="btnExport" type="button">تصدير كل المصاريف (CSV)</button>' +
-      '<button class="btn-ghost" id="btnImport" type="button">استيراد من CSV</button>' +
-      '<button class="btn-ghost" id="btnExportDebts" type="button">تصدير الديون (CSV)</button>' +
-      '<button class="btn-ghost danger" id="btnWipe" type="button">مسح كل البيانات</button>');
-
-    $('btnManageCats').addEventListener('click', openCategoryManager);
-    $('btnExport').addEventListener('click', exportCSV);
-    $('btnImport').addEventListener('click', function () { $('importFile').click(); });
-    $('btnExportDebts').addEventListener('click', exportDebtsCSV);
-    $('btnWipe').addEventListener('click', function () {
-      openConfirm('مسح كل البيانات؟', 'كل المصاريف والفئات اللي ضفتها هتتمسح من المتصفح. الخطوة دي مش بترجع.', 'امسح كل حاجة', function () {
-        state.expenses = [];
-        state.debts = [];
-        state.categories = DEFAULT_CATEGORIES.map(function (c) { return { id: c.id, name: c.name, color: c.color, icon: c.icon, custom: false }; });
-        saveState();
-        closeSheet();
-        toast('اتمسح كله');
-        renderAll();
-      }, true);
-    });
-  }
-
-  function openCategoryManager() {
-    var rows = state.categories.map(function (c) {
-      var count = state.expenses.filter(function (e) { return e.category === c.name; }).length;
-      return '<div class="cat-manage-row">' +
-        '<span class="ico" style="background:' + hexToRgba(c.color, .14) + ';color:' + c.color + '">' + iconFor(c) + '</span>' +
-        '<span class="nm">' + escapeHtml(c.name) + '</span>' +
-        '<span class="cnt">' + count + ' مصروف</span>' +
-        (c.custom ? '<button class="icon-btn small danger" type="button" data-delcat="' + escapeHtml(c.name) + '" aria-label="حذف ' + escapeHtml(c.name) + '">' +
-          '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '') +
-        '</div>';
-    }).join('');
-
-    openSheet('الفئات',
-      '<div class="cat-manage">' + rows + '</div>' +
-      '<div class="field" style="margin-top:6px"><label for="newCatName">اسم فئة جديدة</label>' +
-        '<input id="newCatName" type="text" placeholder="مثال: هدايا" maxlength="24"></div>' +
-      '<div class="field"><label>اللون</label><div class="color-row" id="colorRow">' +
-        PALETTE.map(function (c, i) {
-          return '<button type="button" class="color-dot" data-color="' + c + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '" style="background:' + c + '" aria-label="لون"></button>';
-        }).join('') + '</div></div>' +
-      '<button class="btn-primary" id="btnAddCat" type="button">ضيف الفئة</button>');
-
-    var picked = PALETTE[0];
-    Array.prototype.forEach.call(document.querySelectorAll('#colorRow .color-dot'), function (b) {
-      b.addEventListener('click', function () {
-        picked = b.getAttribute('data-color');
-        Array.prototype.forEach.call(document.querySelectorAll('#colorRow .color-dot'), function (x) {
-          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
-        });
-      });
-    });
-
-    $('btnAddCat').addEventListener('click', function () {
-      var name = $('newCatName').value.trim().replace(/\s+/g, ' ');
-      if (!name) { toast('اكتب اسم الفئة', true); return; }
-      if (state.categories.some(function (c) { return c.name === name; })) { toast('الفئة دي موجودة', true); return; }
-      state.categories.push({ id: uid(), name: name, color: picked, icon: 'tag', custom: true });
-      saveState();
-      ui.selectedCat = name;
-      closeSheet();
-      toast('اتضافت: ' + name);
-      renderAll();
-    });
-
-    Array.prototype.forEach.call(document.querySelectorAll('[data-delcat]'), function (b) {
-      b.addEventListener('click', function () {
-        var name = b.getAttribute('data-delcat');
-        var used = state.expenses.filter(function (e) { return e.category === name; }).length;
-        openConfirm('حذف الفئة «' + escapeHtml(name) + '»؟',
-          used ? 'فيها ' + used + ' مصروف، وهيتنقلوا لفئة «تانية».' : 'مفيش مصاريف فيها.',
-          'احذف الفئة', function () {
-            state.categories = state.categories.filter(function (c) { return c.name !== name; });
-            state.expenses.forEach(function (e) { if (e.category === name) e.category = 'تانية'; });
-            if (ui.selectedCat === name) ui.selectedCat = 'تانية';
-            saveState();
-            closeSheet();
-            toast('اتحذفت');
-            renderAll();
-          }, true);
-      });
-    });
-  }
-
-  /* ---------------- CSV ---------------- */
+  /* ============================================================
+     csv · backup
+     ============================================================ */
 
   function csvCell(v) {
     var s = String(v == null ? '' : v);
-    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-    return s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
   function downloadCSV(rows, filename) {
@@ -970,32 +1057,36 @@
     toast('الملف اتنزّل');
   }
 
-  function exportCSV() {
-    if (!state.expenses.length) { toast('مفيش بيانات تتصدّر', true); return; }
+  function exportExpenses() {
+    if (!state.expenses.length) { toast('مفيش بيانات تتصدّر', null, true); return; }
     var rows = [['التاريخ', 'المبلغ', 'الفئة', 'ملاحظة']];
     state.expenses.slice().sort(function (a, b) {
       return a.date === b.date ? (a.createdAt || 0) - (b.createdAt || 0) : (a.date < b.date ? -1 : 1);
-    }).forEach(function (e) {
-      rows.push([e.date, String(e.amount), e.category, e.note || '']);
-    });
+    }).forEach(function (e) { rows.push([e.date, String(e.amount), e.category, e.note || '']); });
     downloadCSV(rows, 'masareefy-' + todayISO() + '.csv');
+  }
+
+  function exportDebts() {
+    if (!state.debts.length) { toast('مفيش ديون تتصدّر', null, true); return; }
+    var rows = [['الشخص', 'النوع', 'المبلغ', 'التاريخ', 'ملاحظة']];
+    state.debts.forEach(function (d) {
+      rows.push([d.person, 'دين', String(d.amount), d.date, d.note || '']);
+      (d.payments || []).forEach(function (p) { rows.push([d.person, 'دفعة', String(p.amount), p.date, p.note || '']); });
+    });
+    downloadCSV(rows, 'masareefy-debts-' + todayISO() + '.csv');
   }
 
   function parseCSV(text) {
     text = text.replace(/^\ufeff/, '');
-    var rows = [], row = [], field = '', inQuotes = false;
+    var rows = [], row = [], field = '', q = false;
     for (var i = 0; i < text.length; i++) {
       var ch = text[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (text[i + 1] === '"') { field += '"'; i++; }
-          else inQuotes = false;
-        } else field += ch;
-      } else if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ',') {
-        row.push(field); field = '';
-      } else if (ch === '\n' || ch === '\r') {
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+        else field += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\n' || ch === '\r') {
         if (ch === '\r' && text[i + 1] === '\n') i++;
         row.push(field); field = '';
         if (row.some(function (c) { return c.trim() !== ''; })) rows.push(row);
@@ -1017,176 +1108,338 @@
     if (m) {
       var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
       if (y < 100) y += 2000;
-      if (mo > 12 && d <= 12) { var tmp = d; d = mo; mo = tmp; } /* mm/dd */
+      if (mo > 12 && d <= 12) { var t = d; d = mo; mo = t; }
       if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
       return y + '-' + pad(mo) + '-' + pad(d);
-    }
-    var t = Date.parse(s);
-    if (!isNaN(t)) {
-      var dt = new Date(t);
-      return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
     }
     return null;
   }
 
-  function handleImportFile(file) {
+  function handleImport(file) {
     var reader = new FileReader();
     reader.onload = function () {
       var rows = parseCSV(String(reader.result || ''));
-      if (!rows.length) { toast('الملف فاضي', true); return; }
+      if (!rows.length) { toast('الملف فاضي', null, true); return; }
       var head = rows[0].map(function (c) { return c.trim().toLowerCase(); });
       var hasHeader = head.some(function (c) { return c === 'التاريخ' || c === 'date' || c === 'المبلغ' || c === 'amount'; });
       var body = hasHeader ? rows.slice(1) : rows;
       var parsed = [], bad = 0;
       body.forEach(function (r) {
-        if (r.length < 2) { bad++; return; }
         var date = normDate(r[0]);
         var amount = parseAmount(r[1]);
-        var cat = (r[2] || '').trim() || 'تانية';
-        var note = (r[3] || '').trim();
         if (!date || !(amount > 0)) { bad++; return; }
-        parsed.push({ id: uid(), amount: Math.round(amount * 100) / 100, category: cat, date: date, note: note, createdAt: Date.now() });
-      });
-      if (!parsed.length) { toast('مفيش صفوف صالحة في الملف', true); return; }
-
-      openSheet('استيراد ' + parsed.length + ' مصروف',
-        '<p style="color:var(--text-dim);font-size:13.5px;line-height:1.8">لقي ' + parsed.length + ' صف صالح' + (bad ? ' و' + bad + ' صف مش مفهوم هيتخطى' : '') + '. تحب تضيفهم على اللي موجود ولا تستبدل كل حاجة؟</p>' +
-        '<button class="btn-primary" id="btnImportMerge" type="button">ضيف على الموجود</button>' +
-        '<button class="btn-ghost" id="btnImportReplace" type="button">استبدل كل البيانات</button>' +
-        '<button class="btn-ghost" id="btnImportCancel" type="button">إلغاء</button>');
-
-      function adopt(list) {
-        parsed.forEach(function (e) {
-          if (!state.categories.some(function (c) { return c.name === e.category; })) {
-            state.categories.push({ id: uid(), name: e.category, color: PALETTE[state.categories.length % PALETTE.length], icon: 'tag', custom: true });
-          }
+        parsed.push({
+          id: uid(), amount: Math.round(amount * 100) / 100,
+          category: (r[2] || '').trim() || 'تانية', date: date, note: (r[3] || '').trim(), createdAt: Date.now()
         });
-        state.expenses = list;
-        saveState();
-        closeSheet();
-        toast('اتستورد ' + parsed.length + ' مصروف');
-        renderAll();
-      }
-
-      $('btnImportMerge').addEventListener('click', function () { adopt(state.expenses.concat(parsed)); });
-      $('btnImportReplace').addEventListener('click', function () { adopt(parsed); });
-      $('btnImportCancel').addEventListener('click', closeSheet);
+      });
+      if (!parsed.length) { toast('مفيش صفوف صالحة', null, true); return; }
+      openSheet('استيراد ' + parsed.length + ' مصروف',
+        '<p class="hint">' + (bad ? 'و' + bad + ' صف مش مفهوم هيتخطى. ' : '') + 'تحب تضيفهم على الموجود ولا تستبدل؟</p>' +
+        '<button type="button" class="btn btn-primary btn-block" id="impMerge">ضيف على الموجود</button>' +
+        '<button type="button" class="btn btn-ghost btn-block" id="impReplace">استبدل كل البيانات</button>',
+        function () {
+          function adopt(list) {
+            parsed.forEach(function (e) {
+              if (!state.categories.some(function (c) { return c.name === e.category; })) {
+                state.categories.push({ name: e.category, icon: 'tag', custom: true });
+              }
+            });
+            state.expenses = list;
+            saveState();
+            closeSheet();
+            toast('اتستورد ' + parsed.length + ' مصروف');
+            render();
+          }
+          $('impMerge').addEventListener('click', function () { adopt(state.expenses.concat(parsed)); });
+          $('impReplace').addEventListener('click', function () { adopt(parsed); });
+        });
     };
     reader.readAsText(file, 'utf-8');
   }
 
-  /* ---------------- wiring ---------------- */
+  function snapshot() {
+    try {
+      localStorage.setItem('masareefy.backup', JSON.stringify({ date: new Date().toISOString(), data: state }));
+    } catch (e) { /* quota: keep going */ }
+  }
+
+  function restoreBackup() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem('masareefy.backup') || 'null'); } catch (e) { raw = null; }
+    if (!raw || !raw.data) { toast('مفيش نسخة احتياطية', null, true); return; }
+    openSheet('استرجاع نسخة؟',
+      '<p class="hint">هترجع بيانات ' + escapeHtml(dateLabel(String(raw.date || '').slice(0, 10))) +
+      ' (' + (raw.data.expenses || []).length + ' مصروف). اللي اتسجل بعد كده هيتشال.</p>' +
+      '<button type="button" class="btn btn-primary btn-block" id="restoreOk">استرجع</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-act="close-sheet">إلغاء</button>',
+      function () {
+        $('restoreOk').addEventListener('click', function () {
+          try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(raw.data));
+            state = loadState();
+            closeSheet();
+            toast('اترجع النسخة');
+            render();
+          } catch (e) { toast('مش قادر أسترجع', null, true); }
+        });
+      });
+  }
+
+  /* ============================================================
+     actions
+     ============================================================ */
+
+  function addExpense() {
+    var amount = parseAmount(ui.addAmount);
+    if (!(amount > 0)) { toast('اكتب المبلغ', null, true); return; }
+    var cat = ui.addCat || (state.categories[0] && state.categories[0].name);
+    if (!cat) { toast('اختار فئة', null, true); return; }
+    var e = {
+      id: uid(), amount: Math.round(amount * 100) / 100, category: cat,
+      date: ui.addDate, note: ui.addNote.trim(), createdAt: Date.now()
+    };
+    state.expenses.push(e);
+    if (!saveState()) return;
+    ui.addAmount = '';
+    ui.addNote = '';
+    ui.addDate = todayISO();
+    toast('اتسجل ' + fmtMoney(e.amount) + ' ج.م · ' + cat, 'تراجع', false, function () {
+      state.expenses = state.expenses.filter(function (x) { return x.id !== e.id; });
+      saveState();
+      render();
+      toast('اتشال');
+    });
+    navigate('home');
+  }
+
+  function deleteExpense(id) {
+    var e = state.expenses.filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    state.expenses = state.expenses.filter(function (x) { return x.id !== id; });
+    saveState();
+    closeSheet();
+    render();
+    toast('اتحذف ' + fmtMoney(e.amount) + ' ج.م', 'تراجع', false, function () {
+      state.expenses.push(e);
+      saveState();
+      render();
+      toast('رجع تاني');
+    });
+  }
+
+  function keypad(key) {
+    var v = ui.addAmount;
+    if (key === 'del') { ui.addAmount = v.slice(0, -1); }
+    else if (key === '.') { if (v.indexOf('.') < 0) ui.addAmount = (v || '0') + '.'; }
+    else {
+      if (v === '0') v = '';
+      var next = v + key;
+      var parts = next.split('.');
+      if (parts[1] && parts[1].length > 2) return;
+      if (parts[0].replace(/^0(?=\d)/, '').length > 9) return;
+      ui.addAmount = next.replace(/^0(?=\d)/, '');
+    }
+    render();
+  }
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'tab') { navigate(el.getAttribute('data-tab')); return; }
+    if (act === 'open-add') { ui.addAmount = ''; ui.addNote = ''; ui.addDate = todayISO(); navigate('add'); return; }
+    if (act === 'close-add' || act === 'home') { navigate('home'); return; }
+    if (act === 'log') { ui.logMonth = monthKey(todayISO()); navigate('log'); return; }
+    if (act === 'settings') { navigate('settings'); return; }
+    if (act === 'close-sheet') { closeSheet(); return; }
+    if (act === 'pick-cat') { ui.addCat = el.getAttribute('data-cat'); render(); return; }
+    if (act === 'key') { keypad(el.getAttribute('data-key')); return; }
+    if (act === 'save-expense') { addExpense(); return; }
+    if (act === 'new-cat') { sheetManageCats(); return; }
+    if (act === 'pick-date') {
+      sheetDate(ui.addDate, function (d) { ui.addDate = d; render(); });
+      return;
+    }
+    if (act === 'edit-note') {
+      openSheet('ملاحظة',
+        '<div class="field"><input class="input" id="noteInput" type="text" value="' + escapeHtml(ui.addNote) +
+        '" placeholder="مثال: غدا مع الشباب" maxlength="60"></div>' +
+        '<button type="button" class="btn btn-primary btn-block" id="noteSave">حفظ</button>',
+        function () {
+          $('noteInput').focus();
+          $('noteSave').addEventListener('click', function () {
+            ui.addNote = $('noteInput').value.trim();
+            closeSheet();
+            render();
+          });
+          $('noteInput').addEventListener('keydown', function (ev2) {
+            if (ev2.key === 'Enter') $('noteSave').click();
+          });
+        });
+      return;
+    }
+    if (act === 'edit-expense') { sheetEditExpense(el.getAttribute('data-id')); return; }
+    if (act === 'save-edit') {
+      var id = el.getAttribute('data-id');
+      var e = state.expenses.filter(function (x) { return x.id === id; })[0];
+      if (!e) return;
+      var amount = parseAmount($('eAmount').value);
+      if (!(amount > 0)) { toast('المبلغ مش مظبوط', null, true); return; }
+      e.amount = Math.round(amount * 100) / 100;
+      e.category = $('sheet').dataset.cat || e.category;
+      e.date = $('eDate').value || e.date;
+      e.note = $('eNote').value.trim();
+      saveState();
+      closeSheet();
+      toast('اتحفظ');
+      render();
+      return;
+    }
+    if (act === 'delete-expense') { deleteExpense(el.getAttribute('data-id')); return; }
+    if (act === 'month') {
+      var delta = Number(el.getAttribute('data-delta'));
+      if (el.getAttribute('data-scope') === 'ins') ui.insMonth = shiftMonth(ui.insMonth, delta);
+      else ui.logMonth = shiftMonth(ui.logMonth, delta);
+      render();
+      return;
+    }
+    if (act === 'month-today') {
+      if (el.getAttribute('data-scope') === 'ins') ui.insMonth = monthKey(todayISO());
+      else ui.logMonth = monthKey(todayISO());
+      render();
+      return;
+    }
+    if (act === 'person') { ui.person = el.getAttribute('data-person'); sheetPerson(ui.person); return; }
+    if (act === 'add-debt') { sheetAddDebt(el.getAttribute('data-person') || ''); return; }
+    if (act === 'pay') { sheetPayment(el.getAttribute('data-id')); return; }
+    if (act === 'settle') {
+      var d = state.debts.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+      if (!d) return;
+      var rem = debtRemaining(d);
+      d.payments.push({ id: uid(), amount: rem, date: todayISO(), note: 'سداد كامل', createdAt: Date.now() });
+      saveState();
+      closeSheet();
+      toast('اتقفل · ' + fmtMoney(rem) + ' ج.م');
+      render();
+      sheetPerson(d.person);
+      return;
+    }
+    if (act === 'del-debt') {
+      var did = el.getAttribute('data-id');
+      var dd = state.debts.filter(function (x) { return x.id === did; })[0];
+      if (!dd) return;
+      state.debts = state.debts.filter(function (x) { return x.id !== did; });
+      saveState();
+      closeSheet();
+      render();
+      toast('اتحذف الدين', 'تراجع', false, function () {
+        state.debts.push(dd);
+        saveState();
+        render();
+        toast('رجع تاني');
+      });
+      return;
+    }
+    if (act === 'edit-budget') {
+      sheetNumber('ميزانية الشهر', 'المبلغ اللي تحب تصرفه في الشهر', monthBudget(),
+        'هنقسمه على الأيام ونقولك تقدر تصرف كام في اليوم.', function (v) {
+          state.settings.budget = v; saveState(); render(); toast(v ? 'اتحددت الميزانية' : 'اتشالت الميزانية');
+        });
+      return;
+    }
+    if (act === 'edit-repay') {
+      sheetNumber('السداد الشهري', 'المبلغ اللي تقدر تسدده في الشهر', Number(state.settings.repayMonthly) || 0,
+        'بنستخدمه لحساب مدة السداد.', function (v) {
+          state.settings.repayMonthly = v; saveState(); render();
+        });
+      return;
+    }
+    if (act === 'edit-cat-budgets') { sheetCatBudgets(); return; }
+    if (act === 'manage-cats') { sheetManageCats(); return; }
+    if (act === 'export-expenses') { exportExpenses(); return; }
+    if (act === 'export-debts') { exportDebts(); return; }
+    if (act === 'import-csv') { $('importFile').click(); return; }
+    if (act === 'restore-backup') { restoreBackup(); return; }
+    if (act === 'wipe') {
+      openSheet('مسح كل البيانات؟',
+        '<p class="hint">كل المصاريف والديون والفئات هتتمسح من الجهاز. الخطوة دي مش بترجع.</p>' +
+        '<button type="button" class="btn btn-danger btn-block" id="wipeOk">امسح كل حاجة</button>' +
+        '<button type="button" class="btn btn-ghost btn-block" data-act="close-sheet">إلغاء</button>',
+        function () {
+          $('wipeOk').addEventListener('click', function () {
+            state.expenses = [];
+            state.debts = [];
+            state.settings = { budget: 0, catBudgets: {} };
+            state.categories = DEFAULT_CATEGORIES.map(function (c) { return { name: c.name, icon: c.icon, custom: false }; });
+            saveState();
+            closeSheet();
+            toast('اتمسح كله');
+            render();
+          });
+        });
+      return;
+    }
+  });
+
+  document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.getAttribute('data-role') === 'search') {
+      ui.search = ev.target.value;
+      // re-render, keeping focus and caret in the search box
+      var scrollTop = window.scrollY;
+      var focused = document.activeElement === ev.target;
+      render();
+      if (focused) {
+        var inp = document.querySelector('[data-role="search"]');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }
+      window.scrollTo(0, scrollTop);
+    }
+  });
+
+  $('toastAction').addEventListener('click', function () {
+    if (undoFn) { var fn = undoFn; undoFn = null; fn(); }
+  });
+
+  $('scrim').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !$('sheet').hidden) closeSheet();
+  });
+
+  $('importFile').addEventListener('change', function () {
+    var f = $('importFile').files && $('importFile').files[0];
+    if (f) handleImport(f);
+    $('importFile').value = '';
+  });
+
+  window.addEventListener('scroll', function () {
+    var bar = document.querySelector('.appbar');
+    if (bar) bar.classList.toggle('scrolled', window.scrollY > 4);
+  }, { passive: true });
+
+  /* ============================================================
+     boot
+     ============================================================ */
 
   function init() {
-    var dateInput = $('date');
-    dateInput.value = todayISO();
-    dateInput.max = isoAddDays(todayISO(), 366);
-
-    // tabs
-    Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tab'), function (b) {
-      b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
-    });
-
-    var hashTab = (location.hash || '').replace('#/', '');
-    if (TABS.indexOf(hashTab) >= 0) ui.tab = hashTab;
-    setTab(ui.tab, true);
-    window.addEventListener('hashchange', function () {
-      var t = (location.hash || '').replace('#/', '');
-      if (TABS.indexOf(t) >= 0 && t !== ui.tab) setTab(t, true);
-    });
-
-    // amount
-    var amountInput = $('amount');
-    amountInput.addEventListener('input', function () {
-      var v = parseAmount(amountInput.value);
-      $('btnSave').disabled = !(v > 0);
-    });
-    amountInput.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); saveExpense(); }
-    });
-
-    dateInput.addEventListener('change', function () { renderDateLine(); syncQuickDates(); });
-    $('btnSave').addEventListener('click', saveExpense);
-    $('note').addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); saveExpense(); }
-    });
-
-    // category chips
-    $('catGrid').addEventListener('click', function (ev) {
-      var btn = ev.target.closest('[data-cat]');
-      if (!btn) return;
-      ui.selectedCat = btn.getAttribute('data-cat');
-      renderCatGrid();
-    });
-
-    // quick dates
-    Array.prototype.forEach.call(document.querySelectorAll('#quickDates button'), function (b) {
-      b.addEventListener('click', function () {
-        var off = Number(b.getAttribute('data-offset'));
-        dateInput.value = isoAddDays(todayISO(), off);
-        renderDateLine();
-        syncQuickDates();
+    var hash = (location.hash || '').replace('#/', '');
+    if (['home', 'insights', 'debts'].indexOf(hash) >= 0) ui.screen = hash;
+    snapshot();
+    render();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* offline only */ });
       });
-    });
-
-    // month navigation
-    Array.prototype.forEach.call(document.querySelectorAll('[data-month-nav]'), function (b) {
-      b.addEventListener('click', function () {
-        var target = b.closest('#logMonthbar') ? 'log' : 'analysis';
-        var delta = Number(b.getAttribute('data-month-nav'));
-        if (target === 'log') ui.logMonth = shiftMonth(ui.logMonth, delta);
-        else ui.analysisMonth = shiftMonth(ui.analysisMonth, delta);
-        renderLog(); renderAnalysis();
-      });
-    });
-    $('logMonthLabel').addEventListener('click', function () {
-      ui.logMonth = monthKey(todayISO()); renderLog();
-    });
-    $('analysisMonthLabel').addEventListener('click', function () {
-      ui.analysisMonth = monthKey(todayISO()); renderAnalysis();
-    });
-
-    // search
-    $('search').addEventListener('input', function () {
-      ui.search = $('search').value;
-      renderLog();
-    });
-
-    // log item click
-    $('logList').addEventListener('click', function (ev) {
-      var item = ev.target.closest('[data-edit]');
-      if (item) openEdit(item.getAttribute('data-edit'));
-    });
-
-    // sheet
-    $('sheetClose').addEventListener('click', closeSheet);
-    $('sheetBackdrop').addEventListener('click', closeSheet);
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !$('sheet').hidden) closeSheet();
-    });
-
-    // debts
-    $('btnAddDebt').addEventListener('click', function () { openAddDebt(''); });
-    $('debtList').addEventListener('click', function (ev) {
-      var row = ev.target.closest('[data-person]');
-      if (row) openPerson(row.getAttribute('data-person'));
-    });
-
-    // settings
-    $('btnSettings').addEventListener('click', openSettings);
-
-    // new category shortcut
-    $('btnNewCat').addEventListener('click', openCategoryManager);
-
-    // import
-    $('importFile').addEventListener('change', function () {
-      var f = $('importFile').files && $('importFile').files[0];
-      if (f) handleImportFile(f);
-      $('importFile').value = '';
-    });
-
-    renderAll();
+    }
   }
+
+  // keep an automatic local backup on every change
+  var _save = saveState;
+  saveState = function () {
+    var ok = _save();
+    if (ok) snapshot();
+    return ok;
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
