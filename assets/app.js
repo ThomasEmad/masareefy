@@ -6,7 +6,7 @@
   'use strict';
 
   var STORE_KEY = 'masareefy.v1';
-  var TABS = ['home', 'insights', 'debts'];
+  var TABS = ['home', 'insights', 'debts', 'loans'];
 
   var ICONS = {
     home: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4h-3.9v-6h-5.4v6H5.4A1.4 1.4 0 0 1 4 19v-8.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
@@ -19,6 +19,7 @@
     send: '<svg viewBox="0 0 24 24" fill="none"><path d="M20 4 4 10.4l6 2.5 2.4 6L20 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
     tag: '<svg viewBox="0 0 24 24" fill="none"><path d="M11.5 3.7H5.4A1.7 1.7 0 0 0 3.7 5.4v6.1c0 .4.2.9.5 1.2l7.9 7.9a1.7 1.7 0 0 0 2.4 0l5.4-5.4a1.7 1.7 0 0 0 0-2.4l-7.9-7.9a1.7 1.7 0 0 0-1.5-.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg>',
     wallet: '<svg viewBox="0 0 24 24" fill="none"><path d="M3.6 8.6A2.6 2.6 0 0 1 6.2 6h11.6a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-2.6 2.6H6.2a2.6 2.6 0 0 1-2.6-2.6V8.6Z" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 10.8h16.8" stroke="currentColor" stroke-width="1.7"/><circle cx="16.6" cy="14.6" r="1.3" fill="currentColor"/></svg>',
+    collect: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4v9.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m8.2 9.8 3.8 3.8 3.8-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.8 15.6v2.1a1.7 1.7 0 0 0 1.7 1.7h11a1.7 1.7 0 0 0 1.7-1.7v-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     chart: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 19.2h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5.2" y="12" width="3.2" height="5.2" rx="1.1" fill="currentColor"/><rect x="10.4" y="7.6" width="3.2" height="9.6" rx="1.1" fill="currentColor"/><rect x="15.6" y="10.2" width="3.2" height="7" rx="1.1" fill="currentColor"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -63,6 +64,7 @@
     insMonth: monthKey(todayISO()),
     search: '',
     person: null,
+    loanPerson: null,
     recName: '',
     recAmount: '',
     recDay: 1,
@@ -75,9 +77,10 @@
       expenses: [],
       categories: [],
       debts: [],
+      loans: [],
       recurring: [],
       goal: { name: '', target: 0, due: '', deposits: [] },
-      settings: { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0 },
+      settings: { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0, collectMonthly: 0 },
       createdAt: new Date().toISOString()
     };
     var raw = null;
@@ -167,6 +170,31 @@
               };
             });
           }
+          if (Array.isArray(p.loans)) {
+            data.loans = p.loans.filter(function (l) {
+              return l && l.person && typeof l.amount === 'number' && isFinite(l.amount);
+            }).map(function (l) {
+              return {
+                id: l.id || uid(),
+                person: String(l.person).trim(),
+                amount: Math.round(l.amount * 100) / 100,
+                date: /^\d{4}-\d{2}-\d{2}$/.test(l.date) ? l.date : todayISO(),
+                note: String(l.note || ''),
+                createdAt: l.createdAt || 0,
+                receipts: (Array.isArray(l.receipts) ? l.receipts : []).filter(function (x) {
+                  return x && typeof x.amount === 'number' && isFinite(x.amount);
+                }).map(function (x) {
+                  return {
+                    id: x.id || uid(),
+                    amount: Math.round(x.amount * 100) / 100,
+                    date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayISO(),
+                    note: String(x.note || ''),
+                    createdAt: x.createdAt || 0
+                  };
+                })
+              };
+            });
+          }
           if (p.settings && typeof p.settings === 'object') {
             data.settings.budget = Number(p.settings.budget) || 0;
             if (p.settings.catBudgets && typeof p.settings.catBudgets === 'object') {
@@ -182,6 +210,7 @@
               data.settings.wants = p.settings.wants.filter(function (x) { return typeof x === 'string'; });
             }
             data.settings.repayMonthly = Number(p.settings.repayMonthly) || 0;
+            data.settings.collectMonthly = Number(p.settings.collectMonthly) || 0;
           }
           if (p.createdAt) data.createdAt = p.createdAt;
         }
@@ -361,6 +390,40 @@
   function totalOwed() {
     return Math.round(state.debts.reduce(function (a, d) { return a + debtRemaining(d); }, 0) * 100) / 100;
   }
+  /* الفلوس اللي ليا: نفس فكرة الديون بس في الاتجاه التاني.
+     التحصيل مش مصروف، فمفيش أي حاجة هنا بتلمس state.expenses. */
+  function loanReceived(l) {
+    return Math.round((l.receipts || []).reduce(function (a, p) { return a + p.amount; }, 0) * 100) / 100;
+  }
+  function loanRemaining(l) {
+    var r = Math.round((l.amount - loanReceived(l)) * 100) / 100;
+    return r > 0 ? r : 0;
+  }
+  function loanGroups() {
+    var map = {}, order = [];
+    (state.loans || []).forEach(function (l) {
+      if (!map[l.person]) {
+        map[l.person] = { name: l.person, loans: [], remaining: 0, received: 0, total: 0, last: '' };
+        order.push(l.person);
+      }
+      var g = map[l.person];
+      g.loans.push(l);
+      g.total += l.amount;
+      g.received += loanReceived(l);
+      g.remaining += loanRemaining(l);
+      var last = l.date;
+      (l.receipts || []).forEach(function (p) { if (p.date > last) last = p.date; });
+      if (last > g.last) g.last = last;
+    });
+    return order.map(function (n) { return map[n]; }).sort(function (a, b) {
+      var ao = a.remaining > 0.004 ? 1 : 0, bo = b.remaining > 0.004 ? 1 : 0;
+      if (ao !== bo) return bo - ao;
+      return b.remaining - a.remaining;
+    });
+  }
+  function totalLoanRemaining() {
+    return Math.round((state.loans || []).reduce(function (a, l) { return a + loanRemaining(l); }, 0) * 100) / 100;
+  }
   /* ---------------- recurring + goal ---------------- */
 
   function activeRecurring() {
@@ -490,6 +553,7 @@
     else if (ui.screen === 'add') html = screenAdd();
     else if (ui.screen === 'insights') html = screenInsights();
     else if (ui.screen === 'debts') html = screenDebts();
+    else if (ui.screen === 'loans') html = screenLoans();
     else if (ui.screen === 'settings') html = screenSettings();
     host.innerHTML = html;
     var onTab = TABS.indexOf(ui.screen) >= 0;
@@ -520,6 +584,9 @@
       end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
     } else if (ui.screen === 'debts') {
       title = 'فلوس عليا';
+      end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
+    } else if (ui.screen === 'loans') {
+      title = 'فلوس ليا';
       end = '<button type="button" class="icon-btn" data-act="settings" aria-label="الإعدادات">' + ICONS.gear + '</button>';
     } else if (ui.screen === 'settings') {
       title = 'الإعدادات';
@@ -892,6 +959,75 @@
       '</div>';
   }
 
+  /* ---------------- loans (فلوس ليا) ---------------- */
+
+  function screenLoans() {
+    var groups = loanGroups();
+    var owed = totalLoanRemaining();
+    var monthly = Number(state.settings.collectMonthly) || 0;
+    var plan = owed > 0 && monthly <= 0
+      ? '<button type="button" class="link" data-act="edit-collect" style="padding:0">حدد مبلغ شهري للتحصيل وشوف هتخلص امتى</button>'
+      : '';
+
+    var list = groups.length
+      ? '<div class="list">' + groups.map(function (g) {
+          var open = g.remaining > 0.004;
+          return '<button type="button" class="debt-row" data-act="loan-person" data-person="' + escapeHtml(g.name) + '">' +
+            '<span class="avatar' + (open ? '' : ' done') + '">' + escapeHtml(g.name.slice(0, 1)) + '</span>' +
+            '<span class="row-main"><span class="row-title">' + escapeHtml(g.name) + '</span>' +
+            '<span class="row-sub">' + (open
+              ? 'سلّفت ' + num(fmtMoney(g.total)) + ' · استلمت ' + num(fmtMoney(g.received))
+              : 'اتحصّل · ' + escapeHtml(dateLabel(g.last))) + '</span></span>' +
+            '<span class="row-amt' + (open ? '' : ' muted') + '">' + num(fmtMoney(open ? g.remaining : 0)) + '</span>' +
+            '</button>';
+        }).join('') + '</div>'
+      : '<div class="empty"><div class="empty-ico">' + ICONS.collect + '</div>' +
+        '<div class="empty-title">مفيش فلوس ليك</div>' +
+        '<div class="empty-text">لو سلّفت حد فلوس، سجّلها هنا وتعرف مين لسه مدينك وكام.</div></div>';
+
+    return '<section class="screen">' +
+      '<div class="debt-hero">' +
+        '<div><span class="eyebrow">إجمالي اللي ليك</span>' +
+          '<div class="amount">' + num(fmtMoney(owed)) + ' <span class="cur" style="font-size:14px;color:var(--muted)">ج.م</span></div>' +
+          plan + '</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="add-loan">' + ICONS.plus + 'جديد</button>' +
+      '</div>' +
+      list +
+      loanPlanCard(owed, monthly) +
+      (state.loans.length
+        ? '<p class="hint" style="text-align:center">الفلوس اللي بتستلمها بترجعلك، مش مصروف، فمش بتتحسب في مصاريف الشهر.</p>'
+        : '') +
+      '<div class="fab-spacer"></div>' +
+      '</section>';
+  }
+
+  function loanPlanCard(owed, monthly) {
+    var received = (state.loans || []).reduce(function (a, l) { return a + loanReceived(l); }, 0);
+    var total = (state.loans || []).reduce(function (a, l) { return a + l.amount; }, 0);
+    if (!state.loans || !state.loans.length) return '';
+    var pctReceived = total > 0 ? (received / total) * 100 : 0;
+    var months = monthly > 0 ? Math.ceil(owed / monthly) : 0;
+    var eta = '';
+    if (owed > 0 && months > 0) {
+      var end = new Date();
+      end.setMonth(end.getMonth() + months);
+      eta = 'لو استلمت ' + money0(monthly) + ' في الشهر، تخلص حوالي ' + MONTHS[end.getMonth()] + ' ' + end.getFullYear() + '.';
+    } else if (owed <= 0) {
+      eta = 'كل الفلوس رجعت. تمام.';
+    } else {
+      eta = 'حدد مبلغ التحصيل الشهري عشان أحسبلك تاريخ الخلاص.';
+    }
+    return '<div class="card">' +
+      '<div class="section-head" style="padding:0"><span class="h-section">خطة التحصيل</span>' +
+        '<span class="eyebrow">استلمت ' + pct(pctReceived) + ' من إجمالي اللي ليك</span></div>' +
+      '<div class="meter" style="margin-top:12px"><div class="meter-fill" style="width:' + Math.max(0, Math.min(100, pctReceived)).toFixed(1) + '%"></div></div>' +
+      '<div class="meter-legend"><span>استلمت ' + money0(received) + '</span><span>من ' + money0(total) + '</span></div>' +
+      '<p class="hint" style="margin-top:10px">' + eta + '</p>' +
+      (owed > 0 ? '<button type="button" class="btn btn-ghost btn-block" data-act="edit-collect" style="margin-top:10px">' +
+        (monthly > 0 ? 'غيّر مبلغ التحصيل الشهري' : 'حدد مبلغ التحصيل الشهري') + '</button>' : '') +
+      '</div>';
+  }
+
   /* ---------------- recurring sheet ---------------- */
 
   function sheetRecurring() {
@@ -1003,6 +1139,7 @@
   function screenSettings() {
     var b = monthBudget();
     var monthly = Number(state.settings.repayMonthly) || 0;
+    var collectMonthly = Number(state.settings.collectMonthly) || 0;
     var catCount = Object.keys(state.settings.catBudgets || {}).length;
     var backup = null;
     try { backup = JSON.parse(localStorage.getItem('masareefy.backup') || 'null'); } catch (e) { backup = null; }
@@ -1018,6 +1155,9 @@
         '<button type="button" class="setting-row" data-act="edit-repay">' +
           '<span><span class="t">مبلغ السداد الشهري</span><br><span class="s">لحساب مدة سداد الديون</span></span>' +
           '<span class="v">' + (monthly > 0 ? num(fmtMoney(monthly)) + ' ج.م' : 'مش محدد') + '</span></button>' +
+        '<button type="button" class="setting-row" data-act="edit-collect">' +
+          '<span><span class="t">مبلغ التحصيل الشهري</span><br><span class="s">لحساب مدة تحصيل الفلوس اللي ليك</span></span>' +
+          '<span class="v">' + (collectMonthly > 0 ? num(fmtMoney(collectMonthly)) + ' ج.م' : 'مش محدد') + '</span></button>' +
         '<button type="button" class="setting-row" data-act="manage-recurring">' +
           '<span><span class="t">المصاريف المتكررة</span><br><span class="s">سكن، نت، موبايل — بتتسجل لوحدها كل شهر</span></span>' +
           '<span class="v">' + (activeRecurring().length ? num(activeRecurring().length) + ' شغال' : 'مفيش') + '</span></button>' +
@@ -1037,6 +1177,9 @@
           '<span class="v">CSV</span></button>' +
         '<button type="button" class="setting-row" data-act="export-debts">' +
           '<span><span class="t">تصدير الديون</span><br><span class="s">دين ودفعة لكل سطر</span></span>' +
+          '<span class="v">CSV</span></button>' +
+        '<button type="button" class="setting-row" data-act="export-loans">' +
+          '<span><span class="t">تصدير فلوس ليا</span><br><span class="s">فلوس وتحصيل لكل سطر</span></span>' +
           '<span class="v">CSV</span></button>' +
         '<button type="button" class="setting-row" data-act="restore-backup">' +
           '<span><span class="t">نسخة احتياطية تلقائية</span><br><span class="s">' +
@@ -1336,6 +1479,112 @@
       });
   }
 
+  /* ---------------- loans: sheets ---------------- */
+
+  function sheetLoanPerson(name) {
+    var g = loanGroups().filter(function (x) { return x.name === name; })[0];
+    if (!g) return;
+    var cards = g.loans.slice().sort(function (a, b) {
+      return a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : (a.date < b.date ? 1 : -1);
+    }).map(function (l) {
+      var rem = loanRemaining(l), got = loanReceived(l);
+      var recs = (l.receipts || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (p) {
+        return '<div class="pay-row"><span>' + escapeHtml(dateLabel(p.date)) + (p.note ? ' · ' + escapeHtml(p.note) : '') + '</span>' +
+          '<span class="amt">' + num(fmtMoney(p.amount)) + '</span></div>';
+      }).join('');
+      return '<div class="debt-card">' +
+        '<div class="debt-card-head"><div><div class="debt-card-amt">' + num(fmtMoney(l.amount)) + ' ج.م</div>' +
+        '<div class="debt-card-meta">' + escapeHtml(dateLabel(l.date)) + (l.note ? ' · ' + escapeHtml(l.note) : '') + '</div></div>' +
+        '<div class="debt-remaining"><span class="k">متبقي</span><b>' + num(fmtMoney(rem)) + '</b></div></div>' +
+        (got > 0 ? '<div class="hint">استلمت ' + num(fmtMoney(got)) + ' ج.م</div>' : '') +
+        (recs ? '<div class="pay-list">' + recs + '</div>' : '') +
+        '<div class="debt-actions">' +
+          (rem > 0.004
+            ? '<button type="button" class="btn btn-ghost btn-sm" data-act="loan-receipt" data-id="' + l.id + '">سجّل تحصيل</button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-act="loan-settle" data-id="' + l.id + '">اقفله</button>'
+            : '<span class="settled-tag">اتحصّل</span>') +
+          '<button type="button" class="icon-btn" data-act="del-loan" data-id="' + l.id + '" aria-label="حذف">' + ICONS.trash + '</button>' +
+        '</div></div>';
+    }).join('');
+
+    openSheet(name,
+      '<div class="card tight" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span class="eyebrow">المتبقي ليك عند ' + escapeHtml(name) + '</span>' +
+        '<span class="num" style="font-size:18px;font-weight:700">' + num(fmtMoney(Math.max(0, g.remaining))) + ' ج.م</span></div>' +
+      cards +
+      '<button type="button" class="btn btn-primary btn-block" data-act="add-loan" data-person="' + escapeHtml(name) + '">+ فلوس ليا</button>');
+  }
+
+  function sheetAddLoan(person) {
+    var names = loanGroups().map(function (g) { return g.name; });
+    openSheet('فلوس ليا',
+      '<div class="field"><label class="label" for="lPerson">اسم الشخص</label>' +
+        '<input class="input" id="lPerson" type="text" list="peopleList" autocomplete="off" placeholder="اكتب الاسم" value="' + escapeHtml(person || '') + '">' +
+        '<datalist id="peopleList">' + names.map(function (n) { return '<option value="' + escapeHtml(n) + '"></option>'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label class="label" for="lAmount">المبلغ</label>' +
+        '<input class="input" id="lAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label class="label" for="lDate">التاريخ</label>' +
+        '<input class="input" id="lDate" type="date" value="' + todayISO() + '"></div>' +
+      '<div class="field"><label class="label" for="lNote">ملاحظة</label>' +
+        '<input class="input" id="lNote" type="text" placeholder="اختياري"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" id="lSave">سجّل</button>',
+      function () {
+        $('lPerson').focus();
+        $('lSave').addEventListener('click', function () {
+          var person = $('lPerson').value.trim().replace(/\s+/g, ' ');
+          var amount = parseAmount($('lAmount').value);
+          var date = $('lDate').value;
+          if (!person) { toast('اكتب اسم الشخص', null, true); return; }
+          if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', null, true); return; }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', null, true); return; }
+          state.loans.push({
+            id: uid(), person: person, amount: Math.round(amount * 100) / 100,
+            date: date, note: $('lNote').value.trim(), createdAt: Date.now(), receipts: []
+          });
+          if (!saveState()) return;
+          closeSheet();
+          toast('اتسجل: ' + fmtMoney(amount) + ' ج.م عند ' + person);
+          render();
+          sheetLoanPerson(person);
+        });
+      });
+  }
+
+  function sheetLoanReceipt(loanId) {
+    var l = (state.loans || []).filter(function (x) { return x.id === loanId; })[0];
+    if (!l) return;
+    var rem = loanRemaining(l);
+    function add(amount, note) {
+      if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', null, true); return; }
+      var date = $('rDate').value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', null, true); return; }
+      // تحصيل مش مصروف: بيتسجل في الفلوس اللي ليا بس، ومش بيلمس state.expenses
+      l.receipts.push({ id: uid(), amount: Math.round(amount * 100) / 100, date: date, note: note || '', createdAt: Date.now() });
+      if (!saveState()) return;
+      closeSheet();
+      var left = loanRemaining(l);
+      toast(left > 0.004 ? 'اتسجل · باقي ' + fmtMoney(left) + ' ج.م' : 'الفلوس رجعت كلها');
+      render();
+      sheetLoanPerson(l.person);
+    }
+    openSheet('تحصيل من ' + l.person,
+      '<p class="hint">المتبقي ' + num(fmtMoney(rem)) + ' ج.م من أصل ' + num(fmtMoney(l.amount)) + ' ج.م</p>' +
+      '<p class="hint">ده مش مصروف، فمش هيزوّد مصاريف الشهر.</p>' +
+      '<div class="field"><label class="label" for="rAmount">المبلغ</label>' +
+        '<input class="input" id="rAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label class="label" for="rDate">التاريخ</label>' +
+        '<input class="input" id="rDate" type="date" value="' + todayISO() + '"></div>' +
+      '<div class="field"><label class="label" for="rNote">ملاحظة</label>' +
+        '<input class="input" id="rNote" type="text" placeholder="اختياري"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" id="rSave">سجّل التحصيل</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" id="rAll">استلمت المتبقي كله · ' + money0(rem) + '</button>',
+      function () {
+        $('rAmount').focus();
+        $('rSave').addEventListener('click', function () { add(parseAmount($('rAmount').value), $('rNote').value.trim()); });
+        $('rAll').addEventListener('click', function () { add(rem, 'تحصيل كامل'); });
+      });
+  }
+
   /* ============================================================
      csv · backup
      ============================================================ */
@@ -1376,6 +1625,16 @@
       (d.payments || []).forEach(function (p) { rows.push([d.person, 'دفعة', String(p.amount), p.date, p.note || '']); });
     });
     downloadCSV(rows, 'masareefy-debts-' + todayISO() + '.csv');
+  }
+
+  function exportLoans() {
+    if (!state.loans || !state.loans.length) { toast('مفيش فلوس ليا تتصدّر', null, true); return; }
+    var rows = [['الشخص', 'النوع', 'المبلغ', 'التاريخ', 'ملاحظة']];
+    state.loans.forEach(function (l) {
+      rows.push([l.person, 'فلوس ليا', String(l.amount), l.date, l.note || '']);
+      (l.receipts || []).forEach(function (p) { rows.push([l.person, 'تحصيل', String(p.amount), p.date, p.note || '']); });
+    });
+    downloadCSV(rows, 'masareefy-loans-' + todayISO() + '.csv');
   }
 
   function parseCSV(text) {
@@ -1628,6 +1887,45 @@
     }
     if (act === 'person') { ui.person = el.getAttribute('data-person'); sheetPerson(ui.person); return; }
     if (act === 'add-debt') { sheetAddDebt(el.getAttribute('data-person') || ''); return; }
+    if (act === 'loan-person') { ui.loanPerson = el.getAttribute('data-person'); sheetLoanPerson(ui.loanPerson); return; }
+    if (act === 'add-loan') { sheetAddLoan(el.getAttribute('data-person') || ''); return; }
+    if (act === 'loan-receipt') { sheetLoanReceipt(el.getAttribute('data-id')); return; }
+    if (act === 'loan-settle') {
+      var lo = (state.loans || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+      if (!lo) return;
+      var lrem = loanRemaining(lo);
+      lo.receipts.push({ id: uid(), amount: lrem, date: todayISO(), note: 'تحصيل كامل', createdAt: Date.now() });
+      saveState();
+      closeSheet();
+      toast('اتحصّل · ' + fmtMoney(lrem) + ' ج.م');
+      render();
+      sheetLoanPerson(lo.person);
+      return;
+    }
+    if (act === 'del-loan') {
+      var lid = el.getAttribute('data-id');
+      var goneLoan = (state.loans || []).filter(function (x) { return x.id === lid; })[0];
+      if (!goneLoan) return;
+      state.loans = state.loans.filter(function (x) { return x.id !== lid; });
+      saveState();
+      closeSheet();
+      render();
+      toast('اتحذف', 'تراجع', false, function () {
+        state.loans.push(goneLoan);
+        saveState();
+        render();
+        toast('رجع تاني');
+      });
+      return;
+    }
+    if (act === 'edit-collect') {
+      sheetNumber('التحصيل الشهري', 'المبلغ اللي متوقع تستلمه في الشهر', Number(state.settings.collectMonthly) || 0,
+        'بنستخدمه لحساب مدة التحصيل.', function (v) {
+          state.settings.collectMonthly = v; saveState(); render();
+        });
+      return;
+    }
+    if (act === 'export-loans') { exportLoans(); return; }
     if (act === 'pay') { sheetPayment(el.getAttribute('data-id')); return; }
     if (act === 'settle') {
       var d = state.debts.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
@@ -1777,7 +2075,8 @@
           $('wipeOk').addEventListener('click', function () {
             state.expenses = [];
             state.debts = [];
-            state.settings = { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0 };
+            state.loans = [];
+            state.settings = { budget: 0, catBudgets: {}, fixed: [], wants: [], repayMonthly: 0, collectMonthly: 0 };
             state.categories = DEFAULT_CATEGORIES.map(function (c) { return { name: c.name, icon: c.icon, custom: false }; });
             saveState();
             closeSheet();
@@ -1830,7 +2129,7 @@
 
   function init() {
     var hash = (location.hash || '').replace('#/', '');
-    if (['home', 'insights', 'debts'].indexOf(hash) >= 0) ui.screen = hash;
+    if (['home', 'insights', 'debts', 'loans'].indexOf(hash) >= 0) ui.screen = hash;
     snapshot();
     var posted = runRecurring();
     render();
