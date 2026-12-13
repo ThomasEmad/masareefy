@@ -31,6 +31,9 @@
 
   var PALETTE = ['#34d399', '#60a5fa', '#a78bfa', '#f472b6', '#fbbf24', '#f87171'];
 
+  // كل دفعة دين بتتسجل مصروف تحت الفئة دي، عشان تتحسب في اللي اتصرف
+  var DEBT_CAT = 'سداد دين';
+
   var DEFAULT_CATEGORIES = [
     { name: 'سكن', icon: 'home' },
     { name: 'أكل', icon: 'food' },
@@ -40,6 +43,7 @@
     { name: 'خروجات', icon: 'cup' },
     { name: 'صحة', icon: 'heart' },
     { name: 'تحويلات للبيت', icon: 'send' },
+    { name: DEBT_CAT, icon: 'wallet' },
     { name: 'تانية', icon: 'tag' }
   ];
 
@@ -94,7 +98,9 @@
               note: String(e.note || ''),
               createdAt: e.createdAt || 0,
               recId: e.recId ? String(e.recId) : null,
-              recMonth: e.recMonth ? String(e.recMonth) : null
+              recMonth: e.recMonth ? String(e.recMonth) : null,
+              payId: e.payId ? String(e.payId) : null,
+              debtId: e.debtId ? String(e.debtId) : null
             };
           });
           if (Array.isArray(p.recurring)) {
@@ -301,6 +307,34 @@
   function debtRemaining(d) {
     var r = Math.round((d.amount - debtPaid(d)) * 100) / 100;
     return r > 0 ? r : 0;
+  }
+  function findPayment(payId) {
+    for (var i = 0; i < state.debts.length; i++) {
+      var ps = state.debts[i].payments || [];
+      for (var j = 0; j < ps.length; j++) {
+        if (ps[j].id === payId) return { debt: state.debts[i], pay: ps[j] };
+      }
+    }
+    return null;
+  }
+  function debtPayNote(d, note) {
+    var n = 'سداد لـ' + d.person;
+    return note ? n + ' · ' + note : n;
+  }
+  // دفعة الدين بقت بتتسجل في المصاريف كمان، مربوطة بالدفعة بـ payId
+  function addDebtPayment(d, amount, date, note) {
+    var amt = Math.round(amount * 100) / 100;
+    if (!(amt > 0)) return null;
+    var payId = uid();
+    var p = { id: payId, amount: amt, date: date, note: note || '', createdAt: Date.now() };
+    if (!Array.isArray(d.payments)) d.payments = [];
+    d.payments.push(p);
+    state.expenses.push({
+      id: uid(), amount: amt, category: DEBT_CAT, date: date,
+      note: debtPayNote(d, note), createdAt: Date.now(),
+      payId: payId, debtId: d.id
+    });
+    return p;
   }
   function personGroups() {
     var map = {}, order = [];
@@ -824,6 +858,9 @@
       '</div>' +
       list +
       planCard(owed, monthly) +
+      (state.debts.length
+        ? '<p class="hint" style="text-align:center">كل دفعة بتتسجل في المصاريف تحت فئة «' + escapeHtml(DEBT_CAT) + '»، فبتتحسب في اللي صرفته.</p>'
+        : '') +
       '<div class="fab-spacer"></div>' +
       '</section>';
   }
@@ -1273,7 +1310,7 @@
       if (!(amount > 0)) { toast('اكتب مبلغ أكبر من صفر', null, true); return; }
       var date = $('pDate').value;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('التاريخ مش مظبوط', null, true); return; }
-      d.payments.push({ id: uid(), amount: Math.round(amount * 100) / 100, date: date, note: note || '', createdAt: Date.now() });
+      addDebtPayment(d, amount, date, note);
       if (!saveState()) return;
       closeSheet();
       var left = debtRemaining(d);
@@ -1283,6 +1320,7 @@
     }
     openSheet('دفعة لـ' + d.person,
       '<p class="hint">المتبقي ' + num(fmtMoney(rem)) + ' ج.م من أصل ' + num(fmtMoney(d.amount)) + ' ج.م</p>' +
+      '<p class="hint">الدفعة هتتسجل في المصاريف تحت فئة «' + escapeHtml(DEBT_CAT) + '» وهتتحسب في اللي صرفته.</p>' +
       '<div class="field"><label class="label" for="pAmount">المبلغ</label>' +
         '<input class="input" id="pAmount" type="text" inputmode="decimal" placeholder="0"></div>' +
       '<div class="field"><label class="label" for="pDate">التاريخ</label>' +
@@ -1480,12 +1518,20 @@
   function deleteExpense(id) {
     var e = state.expenses.filter(function (x) { return x.id === id; })[0];
     if (!e) return;
+    var linked = e.payId ? findPayment(e.payId) : null;
     state.expenses = state.expenses.filter(function (x) { return x.id !== id; });
+    if (linked) {
+      linked.debt.payments = linked.debt.payments.filter(function (p) { return p.id !== linked.pay.id; });
+    }
     saveState();
     closeSheet();
     render();
-    toast('اتحذف ' + fmtMoney(e.amount) + ' ج.م', 'تراجع', false, function () {
+    toast('اتحذف ' + fmtMoney(e.amount) + ' ج.م' + (linked ? ' · ورجع في الدين' : ''), 'تراجع', false, function () {
       state.expenses.push(e);
+      if (linked) {
+        if (!Array.isArray(linked.debt.payments)) linked.debt.payments = [];
+        linked.debt.payments.push(linked.pay);
+      }
       saveState();
       render();
       toast('رجع تاني');
@@ -1554,6 +1600,10 @@
       e.category = $('sheet').dataset.cat || e.category;
       e.date = $('eDate').value || e.date;
       e.note = $('eNote').value.trim();
+      if (e.payId) {
+        var lp = findPayment(e.payId);
+        if (lp) { lp.pay.amount = e.amount; lp.pay.date = e.date; }
+      }
       saveState();
       var keepY = window.scrollY;
       closeSheet();
@@ -1583,7 +1633,7 @@
       var d = state.debts.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
       if (!d) return;
       var rem = debtRemaining(d);
-      d.payments.push({ id: uid(), amount: rem, date: todayISO(), note: 'سداد كامل', createdAt: Date.now() });
+      addDebtPayment(d, rem, todayISO(), 'سداد كامل');
       saveState();
       closeSheet();
       toast('اتقفل · ' + fmtMoney(rem) + ' ج.م');
@@ -1595,12 +1645,15 @@
       var did = el.getAttribute('data-id');
       var dd = state.debts.filter(function (x) { return x.id === did; })[0];
       if (!dd) return;
+      var ddExp = state.expenses.filter(function (e) { return e.debtId === did; });
       state.debts = state.debts.filter(function (x) { return x.id !== did; });
+      state.expenses = state.expenses.filter(function (e) { return e.debtId !== did; });
       saveState();
       closeSheet();
       render();
-      toast('اتحذف الدين', 'تراجع', false, function () {
+      toast('اتحذف الدين' + (ddExp.length ? ' و' + ddExp.length + ' دفعة من المصاريف' : ''), 'تراجع', false, function () {
         state.debts.push(dd);
+        state.expenses = state.expenses.concat(ddExp);
         saveState();
         render();
         toast('رجع تاني');
